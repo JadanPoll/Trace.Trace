@@ -65,7 +65,8 @@ $('#save').addEventListener('click',async()=>{
   say('Preparing SVG…');
   try{
     const response=await fetch(selectedUrl);if(!response.ok)throw Error('Picture download failed');
-    const picture=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(reader.error);reader.readAsDataURL(await response.blob())});
+    const pictureBlob=await response.blob();
+    const picture=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(reader.error);reader.readAsDataURL(pictureBlob)});
     const out=document.createElementNS('http://www.w3.org/2000/svg','svg');out.setAttribute('xmlns','http://www.w3.org/2000/svg');out.setAttribute('viewBox','0 0 1000 700');
     const ref=document.createElementNS(out.namespaceURI,'image');for(const [k,v] of Object.entries({href:picture,x:0,y:0,width:1000,height:700,preserveAspectRatio:'xMidYMid meet',opacity:+$('#opacity').value/100}))ref.setAttribute(k,v);out.append(ref);
     for(const s of strokes){const p=document.createElementNS(out.namespaceURI,'path');p.setAttribute('d',s.d);p.setAttribute('fill','none');p.setAttribute('stroke',s.color);p.setAttribute('stroke-width','4');p.setAttribute('stroke-linecap','round');p.setAttribute('stroke-linejoin','round');out.append(p)}
