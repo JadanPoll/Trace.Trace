@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700">
+<title>Mechanical Songbird</title><desc>A small friendly mechanical bird on a branch, built from rounded shapes, panels, gears, and feather arcs.</desc>
+<rect width="1000" height="700" fill="#e9f0e8"/>
+<circle cx="800" cy="140" r="78" fill="#f4c96b"/>
+<path d="M0 560Q250 535 470 565T1000 550V700H0Z" fill="#b9c8ad"/>
+<path d="M90 572Q415 520 840 568" fill="none" stroke="#604a36" stroke-width="22" stroke-linecap="round"/>
+<g stroke="#25383b" stroke-width="7" stroke-linejoin="round">
+<path d="M362 405Q352 288 444 240Q545 188 644 260Q724 318 688 420Q645 517 485 514Q382 510 362 405Z" fill="#d9824e"/>
+<path d="M450 276Q523 230 604 276Q654 307 650 383Q580 365 525 396Q464 372 407 407Q398 326 450 276Z" fill="#f0b968"/>
+<path d="M626 306Q716 285 755 335L678 374Z" fill="#e6b955"/>
+<path d="M750 335L828 351L755 365Z" fill="#ce6e48"/>
+<circle cx="615" cy="307" r="20" fill="#fff7de"/><circle cx="620" cy="307" r="8" fill="#25383b" stroke="none"/>
+<path d="M433 489L417 555M560 503L574 557" fill="none"/>
+<path d="M393 555l-28 12m28-12 20 16m161-14-24 14m24-14 25 7" fill="none" stroke-linecap="round"/>
+<rect x="421" y="373" width="75" height="50" rx="12" fill="#5b9e9a"/>
+<circle cx="455" cy="398" r="15" fill="#efdbad"/>
+<path d="M453 390v16m-8-8h16" stroke="#25383b" stroke-width="4"/>
+</g>
+<g fill="none" stroke="#25383b" stroke-width="5" stroke-linecap="round">
+<path d="M480 275q-30 62-4 98m28-91q-25 48-7 79m35-65q-15 39-4 57"/>
+<path d="M511 441q37 36 81 25m-73-46q47 28 92 10m-91 63q34 18 62 11"/>
+<path d="M391 338q-39-38-57-82m51 112q-48-19-75-53m91 135q-52 6-84-12"/>
+</g>
+<g fill="#f0b968" stroke="#25383b" stroke-width="4">
+<circle cx="329" cy="246" r="16"/><circle cx="348" cy="278" r="13"/><circle cx="321" cy="299" r="10"/>
+</g>
+<path d="M770 580v-90m0 36q-46-4-60-42m60 73q40-13 55-49" fill="none" stroke="#5f7649" stroke-width="8" stroke-linecap="round"/>
+<path d="M711 482q-7-40 24-49q9 31-24 49m81 7q2-40 34-45q1 34-34 45" fill="#6a9561"/>
+</svg>
