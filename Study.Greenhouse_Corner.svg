@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700">
+<title>Greenhouse Corner</title><desc>A small glasshouse corner with a receding tiled floor, shelves, pots, and layered plants.</desc>
+<rect width="1000" height="700" fill="#dbe9e2"/>
+<path d="M98 96H904V508L500 624L98 508Z" fill="#f6f0dc" stroke="#314a4b" stroke-width="9" stroke-linejoin="round"/>
+<path d="M98 96L500 217L904 96M500 217V624M98 96V508L500 624L904 508V96" fill="none" stroke="#547b78" stroke-width="8"/>
+<path d="M178 118V530M278 148V559M722 148V559M822 118V530M98 232L500 347L904 232M98 372L500 488L904 372" fill="none" stroke="#88a9a0" stroke-width="5"/>
+<path d="M98 508L500 624L904 508M180 531L500 438L820 531M278 559L500 494L722 559M380 590L500 555L620 590" fill="none" stroke="#c3ad82" stroke-width="4"/>
+<path d="M205 422L496 507L496 547L205 459Z" fill="#a76e48" stroke="#314a4b" stroke-width="6"/>
+<path d="M205 422L496 507" stroke="#f0c58b" stroke-width="7"/>
+<path d="M253 444v65m58-48v66m58-48v65m58-48v65" stroke="#314a4b" stroke-width="5"/>
+<g stroke="#314a4b" stroke-width="5" stroke-linejoin="round">
+<path d="M294 439l14-45 62 18 1 48Z" fill="#ce7953"/><path d="M292 438l79 22-1 15-80-24Z" fill="#e5ad73"/>
+<path d="M385 476l11-37 57 17 1 38Z" fill="#638b72"/><path d="M383 475l72 20-1 14-72-21Z" fill="#9fc18e"/>
+<path d="M626 448l13-42 62 17v49Z" fill="#d2a45f"/><path d="M624 447l78 22v15l-79-23Z" fill="#edcd8b"/>
+</g>
+<g fill="none" stroke="#446e50" stroke-width="8" stroke-linecap="round">
+<path d="M332 410q-5-63-45-95m49 94q29-70 64-77m-64 69q-41-21-57-56"/>
+<path d="M420 442q1-63-25-94m28 92q34-56 59-60m-57 51q-40-10-55-37"/>
+<path d="M663 412q-4-72 27-111m-25 110q-38-58-69-62m69 52q38-23 48-62"/>
+</g>
+<g fill="#79a767" stroke="#314a4b" stroke-width="4">
+<path d="M287 316q-3-34 22-40q8 28-22 40m20 19q1-33 29-36q2 28-29 36m-42-12q-28-17-20-42q29 8 20 42"/>
+<path d="M398 347q-7-30 16-40q11 25-16 40m21 14q9-29 34-27q-5 26-34 27m-46-17q-25-13-20-37q27 4 20 37"/>
+<path d="M681 300q9-33 36-30q-2 29-36 30m-16 23q-30-9-30-35q28 0 30 35m50 3q-3-31 22-38q9 27-22 38"/>
+</g>
+<path d="M545 317q-22-58-7-98m10 100q35-54 66-58m-69 48q-42-18-52-48" fill="none" stroke="#497451" stroke-width="9" stroke-linecap="round"/>
+<g fill="#83b878" stroke="#314a4b" stroke-width="4">
+<path d="M535 225q-10-35 16-47q14 30-16 47m31-3q5-36 37-37q-3 31-37 37m-60 1q-34-11-34-41q32 3 34 41"/>
+</g>
+<path d="M777 466q-7-29 12-43q18 20-12 43m8-20q23-26 43-14q-10 24-43 14" fill="none" stroke="#547b78" stroke-width="6"/>
+</svg>
