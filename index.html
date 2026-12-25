@@ -60,12 +60,17 @@ function finish(){if(!active)return;strokes.push(active);active=null;current.set
 svg.addEventListener('pointerup',finish);svg.addEventListener('pointercancel',finish);
 $('#undo').addEventListener('click',()=>{strokes.pop();draw()});
 $('#clear').addEventListener('click',()=>{strokes=[];draw()});
-$('#save').addEventListener('click',()=>{
+$('#save').addEventListener('click',async()=>{
   if(!selectedUrl){say('Choose a picture first.');return}
-  const out=document.createElementNS('http://www.w3.org/2000/svg','svg');out.setAttribute('xmlns','http://www.w3.org/2000/svg');out.setAttribute('viewBox','0 0 1000 700');
-  const ref=document.createElementNS(out.namespaceURI,'image');for(const [k,v] of Object.entries({href:selectedUrl,x:0,y:0,width:1000,height:700,preserveAspectRatio:'xMidYMid meet',opacity:+$('#opacity').value/100}))ref.setAttribute(k,v);out.append(ref);
-  for(const s of strokes){const p=document.createElementNS(out.namespaceURI,'path');p.setAttribute('d',s.d);p.setAttribute('fill','none');p.setAttribute('stroke',s.color);p.setAttribute('stroke-width','4');p.setAttribute('stroke-linecap','round');p.setAttribute('stroke-linejoin','round');out.append(p)}
-  const a=document.createElement('a'),blob=new Blob([new XMLSerializer().serializeToString(out)],{type:'image/svg+xml'});a.href=URL.createObjectURL(blob);a.download=(picker.selectedOptions[0]?.textContent||'trace').replace(/\.[^.]+$/,'')+'-trace.svg';a.click();URL.revokeObjectURL(a.href);say('SVG downloaded');
+  say('Preparing SVG…');
+  try{
+    const response=await fetch(selectedUrl);if(!response.ok)throw Error('Picture download failed');
+    const picture=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(reader.error);reader.readAsDataURL(await response.blob())});
+    const out=document.createElementNS('http://www.w3.org/2000/svg','svg');out.setAttribute('xmlns','http://www.w3.org/2000/svg');out.setAttribute('viewBox','0 0 1000 700');
+    const ref=document.createElementNS(out.namespaceURI,'image');for(const [k,v] of Object.entries({href:picture,x:0,y:0,width:1000,height:700,preserveAspectRatio:'xMidYMid meet',opacity:+$('#opacity').value/100}))ref.setAttribute(k,v);out.append(ref);
+    for(const s of strokes){const p=document.createElementNS(out.namespaceURI,'path');p.setAttribute('d',s.d);p.setAttribute('fill','none');p.setAttribute('stroke',s.color);p.setAttribute('stroke-width','4');p.setAttribute('stroke-linecap','round');p.setAttribute('stroke-linejoin','round');out.append(p)}
+    const a=document.createElement('a'),blob=new Blob([new XMLSerializer().serializeToString(out)],{type:'image/svg+xml'});a.href=URL.createObjectURL(blob);a.download=(picker.selectedOptions[0]?.textContent||'trace').replace(/\\.[^.]+$/,'')+'-trace.svg';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);say('SVG downloaded with its picture included');
+  }catch{say('Could not include the picture in the SVG. Check the connection and try again.')}
 });
 listPictures();
 })();
