@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700">
+<title>Moon Moth</title><desc>A symmetrical moth among evening flowers, with rounded wings, repeated markings, and curved stems.</desc>
+<rect width="1000" height="700" fill="#182b3b"/>
+<circle cx="500" cy="235" r="145" fill="#f2d9a4"/>
+<path d="M0 520 Q170 450 310 535T610 510T1000 520V700H0Z" fill="#243f43"/>
+<g fill="none" stroke="#d2c8a8" stroke-width="5" stroke-linecap="round">
+<path d="M130 700Q175 560 125 440M175 700Q225 590 205 505M850 700Q810 560 870 430M810 700Q765 590 790 500"/>
+<path d="M127 540q-65-35-72-100q67 13 72 100M145 600q60-45 55-104q-65 22-55 104M862 535q66-38 70-104q-67 16-70 104M840 600q-58-47-51-106q63 24 51 106"/>
+</g>
+<g stroke="#172733" stroke-width="6" stroke-linejoin="round">
+<path fill="#d98e55" d="M486 320C420 285 350 195 250 205C155 215 145 320 230 375C285 410 378 398 478 354Z"/>
+<path fill="#e8b56b" d="M514 320C580 285 650 195 750 205C845 215 855 320 770 375C715 410 622 398 522 354Z"/>
+<path fill="#c87358" d="M478 354C380 390 293 425 255 490C220 552 273 589 337 570C405 550 462 473 493 367Z"/>
+<path fill="#d98e55" d="M522 354C620 390 707 425 745 490C780 552 727 589 663 570C595 550 538 473 507 367Z"/>
+<path fill="#283744" d="M491 312Q500 298 509 312L518 422Q500 449 482 422Z"/>
+<path fill="#f4dfb9" d="M480 328Q465 295 444 275M520 328Q535 295 556 275"/>
+<circle cx="443" cy="273" r="8" fill="#f4dfb9"/><circle cx="557" cy="273" r="8" fill="#f4dfb9"/>
+</g>
+<g fill="none" stroke="#fff0d0" stroke-width="4" opacity=".9">
+<path d="M446 326Q360 245 273 232Q214 224 190 275M452 342Q352 300 263 317M446 363Q360 375 302 360M554 326Q640 245 727 232Q786 224 810 275M548 342Q648 300 737 317M554 363Q640 375 698 360"/>
+<path d="M472 379Q417 449 353 511M528 379Q583 449 647 511"/>
+<circle cx="295" cy="278" r="19"/><circle cx="705" cy="278" r="19"/><circle cx="329" cy="341" r="12"/><circle cx="671" cy="341" r="12"/>
+</g>
+<g fill="#f2d9a4" stroke="#172733" stroke-width="4">
+<circle cx="218" cy="620" r="13"/><circle cx="195" cy="638" r="12"/><circle cx="236" cy="646" r="12"/>
+<circle cx="782" cy="620" r="13"/><circle cx="805" cy="638" r="12"/><circle cx="764" cy="646" r="12"/>
+</g>
+</svg>
