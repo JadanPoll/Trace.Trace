@@ -15,6 +15,7 @@
     <label for="art">Picture</label><select id="art"><option value="">Loading…</option></select>
     <label for="opacity">Fade</label><input id="opacity" type="range" min="10" max="100" value="45" title="Fade the reference picture">
     <input id="color" type="color" value="#202622" aria-label="Line color">
+    <button id="fit" title="Reset zoom and center the picture">Fit</button>
     <button id="undo" title="Undo last line">Undo</button>
     <button id="clear">Clear</button>
     <button id="save">Download SVG</button>
@@ -30,14 +31,14 @@
 'use strict';
 const repo='JadanPoll/Trace.Trace', $=s=>document.querySelector(s);
 const picker=$('#art'),svg=$('#drawing'),image=$('#reference'),lines=$('#lines'),current=$('#current'),empty=$('#empty'),status=$('#status');
-let strokes=[],active=null,selectedUrl='';
+let strokes=[],active=null,selectedUrl='',view={x:0,y:0,width:1000,height:700},pointers=new Map(),gesture=null,suppressDraw=false;
 function say(text){status.textContent=text}
 function draw(){
   lines.replaceChildren(...strokes.map(s=>{const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',s.d);p.setAttribute('stroke',s.color);p.setAttribute('stroke-width','4');return p}));
   $('#undo').disabled=!strokes.length;
 }
 function choose(url,name){
-  selectedUrl=url;strokes=[];image.setAttribute('href',url);image.setAttribute('opacity',String(+$('#opacity').value/100));empty.hidden=true;draw();say(name);
+  selectedUrl=url;strokes=[];setView({x:0,y:0,width:1000,height:700});image.setAttribute('href',url);image.setAttribute('opacity',String(+$('#opacity').value/100));empty.hidden=true;draw();say(name+' · pinch to zoom, one finger to trace');
 }
 async function listPictures(){
   try{
@@ -54,10 +55,41 @@ async function listPictures(){
 picker.addEventListener('change',()=>{if(picker.value)choose(picker.value,picker.selectedOptions[0].textContent)});
 $('#opacity').addEventListener('input',()=>image.setAttribute('opacity',String(+$('#opacity').value/100)));
 function point(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())}
-svg.addEventListener('pointerdown',e=>{if(!selectedUrl)return;e.preventDefault();svg.setPointerCapture(e.pointerId);const p=point(e);active={d:'M '+p.x.toFixed(1)+' '+p.y.toFixed(1),color:$('#color').value};current.setAttribute('display','');current.setAttribute('stroke',active.color);current.setAttribute('d',active.d)});
-svg.addEventListener('pointermove',e=>{if(!active)return;const p=point(e);active.d+=' L '+p.x.toFixed(1)+' '+p.y.toFixed(1);current.setAttribute('d',active.d)});
-function finish(){if(!active)return;strokes.push(active);active=null;current.setAttribute('display','none');draw()}
-svg.addEventListener('pointerup',finish);svg.addEventListener('pointercancel',finish);
+function setView(next){view=next;svg.setAttribute('viewBox',[view.x,view.y,view.width,view.height].join(' '))}
+function beginGesture(){
+  const points=[...pointers.values()],a=points[0],b=points[1],rect=svg.getBoundingClientRect(),center={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+  gesture={view:{...view},rect,center,distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};
+  if(active){active=null;current.setAttribute('display','none')}
+  suppressDraw=true;
+}
+function pointerDown(e){
+  if(!selectedUrl||(e.pointerType==='mouse'&&e.button!==0))return;
+  e.preventDefault();svg.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pointers.size>=2){if(pointers.size===2)beginGesture();return}
+  if(suppressDraw)return;
+  const p=point(e);active={d:'M '+p.x.toFixed(1)+' '+p.y.toFixed(1),color:$('#color').value};current.setAttribute('display','');current.setAttribute('stroke',active.color);current.setAttribute('d',active.d);
+}
+function pointerMove(e){
+  if(pointers.has(e.pointerId))pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(gesture&&pointers.size>=2){
+    const [a,b]=[...pointers.values()],center={x:(a.x+b.x)/2,y:(a.y+b.y)/2},distance=Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));
+    const rect=gesture.rect,factor=distance/gesture.distance,width=clamp(gesture.view.width/factor,160,1000),height=width*.7;
+    const anchorX=gesture.view.x+(gesture.center.x-rect.left)/rect.width*gesture.view.width;
+    const anchorY=gesture.view.y+(gesture.center.y-rect.top)/rect.height*gesture.view.height;
+    setView({x:anchorX-(center.x-rect.left)/rect.width*width,y:anchorY-(center.y-rect.top)/rect.height*height,width,height});
+    return;
+  }
+  if(!active)return;const p=point(e);active.d+=' L '+p.x.toFixed(1)+' '+p.y.toFixed(1);current.setAttribute('d',active.d);
+}
+function finishStroke(){if(!active)return;strokes.push(active);active=null;current.setAttribute('display','none');draw()}
+function pointerEnd(e){
+  const wasGesture=!!gesture||suppressDraw;pointers.delete(e.pointerId);
+  if(wasGesture){if(pointers.size<2)gesture=null;if(!pointers.size)suppressDraw=false;return}
+  finishStroke();
+}
+svg.addEventListener('pointerdown',pointerDown);svg.addEventListener('pointermove',pointerMove);
+svg.addEventListener('pointerup',pointerEnd);svg.addEventListener('pointercancel',pointerEnd);
+$('#fit').addEventListener('click',()=>{setView({x:0,y:0,width:1000,height:700});say('Picture fitted to page')});
 $('#undo').addEventListener('click',()=>{strokes.pop();draw()});
 $('#clear').addEventListener('click',()=>{strokes=[];draw()});
 $('#save').addEventListener('click',async()=>{
