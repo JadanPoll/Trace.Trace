@@ -46,6 +46,9 @@ path{stroke-linecap:round;stroke-linejoin:round}
     <button id="clear">Clear frame</button>
     <button id="save">Download frame</button>
     <button id="sheet">Download sprite sheet</button>
+    <button id="projectOpen">Open project</button>
+    <button id="projectSave">Save project</button>
+    <input id="projectFile" type="file" accept=".json,.trace.json,application/json" hidden>
   </div>
   <span class="grow"></span><span id="status" class="status">Choose a picture, then trace or make frames.</span>
 </header>
@@ -74,136 +77,6 @@ path{stroke-linecap:round;stroke-linejoin:round}
     </div>
   </div>
 </main>
-<script>
-(() => {
-'use strict';
-const repo='JadanPoll/Trace.Trace', NS='http://www.w3.org/2000/svg', GRID=20, $=s=>document.querySelector(s);
-const picker=$('#art'),svg=$('#drawing'),image=$('#reference'),grid=$('#grid'),ghost=$('#ghost'),lines=$('#lines'),current=$('#current'),empty=$('#empty'),status=$('#status');
-let frames=[[]],frameIndex=0,strokes=frames[0],active=null,selectedUrl='',view={x:0,y:0,width:1000,height:700};
-let pointers=new Map(),gesture=null,suppressDraw=false,guideVisible=true,onion=false,playing=false,playTimer=0;
-function say(text){status.textContent=text}
-function setGuide(visible){guideVisible=visible;image.setAttribute('opacity',visible?String(+$('#opacity').value/100):'0');const button=$('#guide');button.textContent=visible?'Guide on':'Guide off';button.setAttribute('aria-pressed',String(visible))}
-function setView(next){view=next;svg.setAttribute('viewBox',[view.x,view.y,view.width,view.height].join(' '))}
-function strokePath(points){
-  const first=points[0];let d='M '+first.x.toFixed(1)+' '+first.y.toFixed(1);
-  for(let i=1;i<points.length-1;i++){const p=points[i],next=points[i+1],x=(p.x+next.x)/2,y=(p.y+next.y)/2;d+=' Q '+p.x.toFixed(1)+' '+p.y.toFixed(1)+' '+x.toFixed(1)+' '+y.toFixed(1)}
-  const last=points[points.length-1];return d+' Q '+last.x.toFixed(1)+' '+last.y.toFixed(1)+' '+last.x.toFixed(1)+' '+last.y.toFixed(1);
-}
-function pixelPath(cells){return [...cells].map(cell=>{const [x,y]=cell.split(',').map(Number);return 'M'+x+' '+y+'h'+GRID+'v'+GRID+'h-'+GRID+'Z'}).join('')}
-function applyStroke(path,stroke){
-  path.setAttribute('d',stroke.d);path.setAttribute('stroke','none');
-  if(stroke.kind==='pixel'){path.setAttribute('fill',stroke.color);path.setAttribute('shape-rendering','crispEdges')}
-  else{path.setAttribute('fill','none');path.setAttribute('stroke',stroke.color);path.setAttribute('stroke-width',stroke.width);path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round')}
-}
-function addPaths(group,list){group.replaceChildren(...list.map(stroke=>{const path=document.createElementNS(NS,'path');applyStroke(path,stroke);return path}))}
-function render(){
-  addPaths(lines,strokes);$('#undo').disabled=!strokes.length;
-  const previous=frames[frameIndex-1];addPaths(ghost,onion&&previous?previous:[]);
-  ghost.setAttribute('display',onion&&frameIndex?'':'none');
-  $('#frameCount').textContent='Frame '+(frameIndex+1)+' / '+frames.length;
-  $('#prev').disabled=frameIndex===0;$('#next').disabled=frameIndex===frames.length-1;
-  $('#deleteFrame').disabled=frames.length===1&&!strokes.length;
-}
-function saveCurrent(){frames[frameIndex]=strokes}
-function showFrame(index){stopPlayback();saveCurrent();frameIndex=Math.max(0,Math.min(frames.length-1,index));strokes=frames[frameIndex];render()}
-function choose(url,name){
-  stopPlayback();selectedUrl=url;frames=[[]];frameIndex=0;strokes=frames[0];setView({x:0,y:0,width:1000,height:700});
-  image.setAttribute('href',url);setGuide(true);empty.hidden=true;render();say(name+' · one finger to draw, pinch to zoom');
-}
-async function listPictures(){
-  try{
-    const response=await fetch('https://api.github.com/repos/'+repo+'/contents');if(!response.ok)throw Error();
-    const files=await response.json(),pictures=files.filter(file=>file.type==='file'&&/\.(svg|png|jpe?g|webp)$/i.test(file.name));
-    picker.replaceChildren(new Option('Choose a picture…',''));
-    pictures.sort((a,b)=>(/\.svg$/i.test(b.name)-/\.svg$/i.test(a.name))||a.name.localeCompare(b.name));
-    for(const file of pictures)picker.add(new Option(file.name,file.download_url));
-    say(pictures.length?pictures.length+' pictures ready':'Add an SVG or image to the repository root.');
-  }catch{picker.replaceChildren(new Option('Picture list unavailable',''));say('Could not reach GitHub. Open this page with internet access.')}
-}
-picker.addEventListener('change',()=>{if(picker.value)choose(picker.value,picker.selectedOptions[0].textContent)});
-$('#opacity').addEventListener('input',()=>setGuide(guideVisible));
-$('#guide').addEventListener('click',()=>{setGuide(!guideVisible);say(guideVisible?'Reference shown':'Reference hidden')});
-$('#mode').addEventListener('change',()=>{const pixel=$('#mode').value==='pixel';grid.setAttribute('display',pixel?'':'none');say(pixel?'Pixel mode · each mark fills a 20 × 20 cell':'Line mode · smooth vector strokes')});
-function point(event){const p=svg.createSVGPoint();p.x=event.clientX;p.y=event.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())}
-function addPixel(stroke,p){const x=Math.floor(p.x/GRID)*GRID,y=Math.floor(p.y/GRID)*GRID,key=x+','+y;if(stroke.cells.has(key))return;stroke.cells.add(key);stroke.d=pixelPath(stroke.cells)}
-function beginGesture(){
-  const [a,b]=[...pointers.values()],rect=svg.getBoundingClientRect(),center={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
-  gesture={view:{...view},rect,center,distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};
-  if(active){active=null;current.setAttribute('display','none')}suppressDraw=true;
-}
-function pointerDown(event){
-  if(!selectedUrl||(event.pointerType==='mouse'&&event.button!==0))return;
-  event.preventDefault();svg.setPointerCapture(event.pointerId);pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
-  if(pointers.size>=2){if(pointers.size===2)beginGesture();return}
-  if(suppressDraw)return;
-  const p=point(event),kind=$('#mode').value;
-  active=kind==='pixel'?{kind,cells:new Set(),d:'',color:$('#color').value}:{kind,points:[p],d:'',color:$('#color').value,width:+$('#strokeSize').value};
-  if(kind==='pixel')addPixel(active,p);else active.d=strokePath(active.points);
-  current.setAttribute('display','');applyStroke(current,active);
-}
-function pointerMove(event){
-  if(pointers.has(event.pointerId))pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
-  if(gesture&&pointers.size>=2){
-    const [a,b]=[...pointers.values()],center={x:(a.x+b.x)/2,y:(a.y+b.y)/2},distance=Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));
-    const rect=gesture.rect,factor=distance/gesture.distance,width=Math.max(160,Math.min(1000,gesture.view.width/factor)),height=width*.7;
-    const anchorX=gesture.view.x+(gesture.center.x-rect.left)/rect.width*gesture.view.width,anchorY=gesture.view.y+(gesture.center.y-rect.top)/rect.height*gesture.view.height;
-    setView({x:anchorX-(center.x-rect.left)/rect.width*width,y:anchorY-(center.y-rect.top)/rect.height*height,width,height});return;
-  }
-  if(!active)return;
-  if(active.kind==='pixel'){addPixel(active,point(event));current.setAttribute('d',active.d);return}
-  const samples=event.getCoalescedEvents?.();
-  for(const sample of (samples?.length?samples:[event])){const p=point(sample),last=active.points[active.points.length-1];if(Math.hypot(p.x-last.x,p.y-last.y)>.35)active.points.push(p)}
-  active.d=strokePath(active.points);current.setAttribute('d',active.d);
-}
-function finishStroke(){if(!active)return;strokes.push(active);active=null;current.setAttribute('display','none');render()}
-function pointerEnd(event){
-  const wasGesture=!!gesture||suppressDraw;pointers.delete(event.pointerId);
-  if(wasGesture){if(pointers.size<2)gesture=null;if(!pointers.size)suppressDraw=false;return}
-  finishStroke();
-}
-svg.addEventListener('pointerdown',pointerDown);svg.addEventListener('pointermove',pointerMove);
-svg.addEventListener('pointerup',pointerEnd);svg.addEventListener('pointercancel',pointerEnd);
-$('#fit').addEventListener('click',()=>{setView({x:0,y:0,width:1000,height:700});say('Picture fitted to page')});
-$('#strokeSize').addEventListener('input',()=>$('#sizeValue').value=$('#sizeValue').textContent=$('#strokeSize').value);
-$('#undo').addEventListener('click',()=>{strokes.pop();saveCurrent();render()});
-$('#clear').addEventListener('click',()=>{strokes=[];saveCurrent();render()});
-$('#prev').addEventListener('click',()=>showFrame(frameIndex-1));
-$('#next').addEventListener('click',()=>showFrame(frameIndex+1));
-$('#addFrame').addEventListener('click',()=>{stopPlayback();saveCurrent();frames.splice(frameIndex+1,0,[]);showFrame(frameIndex+1);say('Blank frame added')});
-$('#duplicate').addEventListener('click',()=>{stopPlayback();saveCurrent();const copy=frames[frameIndex].map(stroke=>({...stroke,points:stroke.points?.map(p=>({x:p.x,y:p.y})),cells:stroke.cells?new Set(stroke.cells):undefined}));frames.splice(frameIndex+1,0,copy);showFrame(frameIndex+1);say('Frame duplicated · edit it to create motion')});
-$('#deleteFrame').addEventListener('click',()=>{stopPlayback();if(frames.length===1){strokes=[];frames[0]=strokes}else{frames.splice(frameIndex,1);frameIndex=Math.min(frameIndex,frames.length-1);strokes=frames[frameIndex]}render();say('Frame deleted')});
-$('#onion').addEventListener('click',()=>{onion=!onion;$('#onion').textContent=onion?'Onion on':'Onion off';$('#onion').setAttribute('aria-pressed',String(onion));render()});
-function stopPlayback(){playing=false;clearInterval(playTimer);$('#play').textContent='▶ Play';$('#play').setAttribute('aria-pressed','false')}
-function tick(){frameIndex=(frameIndex+1)%frames.length;strokes=frames[frameIndex];render()}
-function startPlayback(){playTimer=setInterval(tick,1000/(+$('#fps').value))}
-$('#play').addEventListener('click',()=>{
-  if(playing){stopPlayback();return}
-  if(frames.length<2){say('Add or duplicate a frame before playing');return}
-  playing=true;$('#play').textContent='Ⅱ Pause';$('#play').setAttribute('aria-pressed','true');startPlayback();
-});
-$('#fps').addEventListener('input',()=>{$('#fpsValue').value=$('#fpsValue').textContent=$('#fps').value;if(playing){clearInterval(playTimer);startPlayback()}});
-function download(name,content,type='image/svg+xml'){const link=document.createElement('a'),blob=new Blob([content],{type});link.href=URL.createObjectURL(blob);link.download=name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),1000)}
-function svgRoot(width=1000,height=700){const root=document.createElementNS(NS,'svg');root.setAttribute('xmlns',NS);root.setAttribute('viewBox','0 0 '+width+' '+height);return root}
-async function embeddedReference(){
-  const response=await fetch(selectedUrl);if(!response.ok)throw Error();
-  const blob=await response.blob();return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(reader.error);reader.readAsDataURL(blob)});
-}
-$('#save').addEventListener('click',async()=>{
-  if(!selectedUrl){say('Choose a picture first.');return}say('Preparing frame SVG…');
-  try{
-    const href=await embeddedReference(),out=svgRoot(),ref=document.createElementNS(NS,'image');
-    for(const [key,value] of Object.entries({href,x:0,y:0,width:1000,height:700,preserveAspectRatio:'xMidYMid meet',opacity:+$('#opacity').value/100}))ref.setAttribute(key,value);
-    out.append(ref);for(const stroke of strokes){const path=document.createElementNS(NS,'path');applyStroke(path,stroke);out.append(path)}
-    download((picker.selectedOptions[0]?.textContent||'trace').replace(/\.[^.]+$/,'')+'-frame-'+(frameIndex+1)+'.svg',new XMLSerializer().serializeToString(out));say('Frame downloaded with its picture included');
-  }catch{say('Could not include the picture. Check the connection and try again.')}
-});
-$('#sheet').addEventListener('click',()=>{
-  if(!selectedUrl){say('Choose a picture first.');return}saveCurrent();
-  const out=svgRoot(1000*frames.length,700);frames.forEach((frame,index)=>{const group=document.createElementNS(NS,'g');group.setAttribute('transform','translate('+(index*1000)+' 0)');for(const stroke of frame){const path=document.createElementNS(NS,'path');applyStroke(path,stroke);group.append(path)}out.append(group)});
-  download((picker.selectedOptions[0]?.textContent||'trace').replace(/\.[^.]+$/,'')+'-sprite-sheet.svg',new XMLSerializer().serializeToString(out));say(frames.length+'-frame sprite sheet downloaded');
-});
-render();listPictures();
-})();
-</script>
+<script src="trace.js"></script>
 </body>
 </html>
