@@ -14,6 +14,7 @@
   <div class="bar">
     <label for="art">Picture</label><select id="art"><option value="">Loading…</option></select>
     <label for="opacity">Fade</label><input id="opacity" type="range" min="10" max="100" value="45" title="Fade the reference picture">
+    <button id="guide" aria-pressed="true" title="Hide or show the reference picture">Guide on</button>
     <input id="color" type="color" value="#202622" aria-label="Line color">
     <button id="fit" title="Reset zoom and center the picture">Fit</button>
     <button id="undo" title="Undo last line">Undo</button>
@@ -31,14 +32,15 @@
 'use strict';
 const repo='JadanPoll/Trace.Trace', $=s=>document.querySelector(s);
 const picker=$('#art'),svg=$('#drawing'),image=$('#reference'),lines=$('#lines'),current=$('#current'),empty=$('#empty'),status=$('#status');
-let strokes=[],active=null,selectedUrl='',view={x:0,y:0,width:1000,height:700},pointers=new Map(),gesture=null,suppressDraw=false;
+let strokes=[],active=null,selectedUrl='',view={x:0,y:0,width:1000,height:700},pointers=new Map(),gesture=null,suppressDraw=false,guideVisible=true;
 function say(text){status.textContent=text}
+function setGuide(visible){guideVisible=visible;image.setAttribute('opacity',visible?String(+$('#opacity').value/100):'0');const button=$('#guide');button.textContent=visible?'Guide on':'Guide off';button.setAttribute('aria-pressed',String(visible))}
 function draw(){
   lines.replaceChildren(...strokes.map(s=>{const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',s.d);p.setAttribute('stroke',s.color);p.setAttribute('stroke-width','4');return p}));
   $('#undo').disabled=!strokes.length;
 }
 function choose(url,name){
-  selectedUrl=url;strokes=[];setView({x:0,y:0,width:1000,height:700});image.setAttribute('href',url);image.setAttribute('opacity',String(+$('#opacity').value/100));empty.hidden=true;draw();say(name+' · pinch to zoom, one finger to trace');
+  selectedUrl=url;strokes=[];setView({x:0,y:0,width:1000,height:700});image.setAttribute('href',url);setGuide(true);empty.hidden=true;draw();say(name+' · pinch to zoom, one finger to trace');
 }
 async function listPictures(){
   try{
@@ -53,7 +55,8 @@ async function listPictures(){
   }catch{picker.replaceChildren(new Option('Picture list unavailable',''));say('Could not reach GitHub. Open this page with internet access.')}
 }
 picker.addEventListener('change',()=>{if(picker.value)choose(picker.value,picker.selectedOptions[0].textContent)});
-$('#opacity').addEventListener('input',()=>image.setAttribute('opacity',String(+$('#opacity').value/100)));
+$('#opacity').addEventListener('input',()=>setGuide(guideVisible));
+$('#guide').addEventListener('click',()=>{setGuide(!guideVisible);say(guideVisible?'Reference shown':'Reference hidden')});
 function point(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())}
 function setView(next){view=next;svg.setAttribute('viewBox',[view.x,view.y,view.width,view.height].join(' '))}
 function beginGesture(){
