@@ -9,5 +9,6 @@ A drawing and animation practice page. Choose a picture in the repository, fade 
 - **Onion** shows the previous frame faintly. **Play** previews the sequence; adjust FPS from 1 to 12.
 - **Download frame** saves the current drawing as a standalone SVG with its reference image embedded.
 - **Download sprite sheet** saves the sequence as one SVG, with frames arranged side by side.
+- **Save project / Open project** preserve and restore the editable frame sequence and drawing settings in a `.trace.json` file.
 
-Open [index.html](index.html) in a browser with internet access. It lists SVG and image files stored in the repository root. Add more references there and reload the page.
+Open [index.html](index.html) in a browser with internet access. It loads [trace.js](trace.js) and lists SVG and image files stored in the repository root. Add more references there and reload the page.
