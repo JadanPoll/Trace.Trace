@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f3f0e9">
+<title>Trace Studio</title>
+<style>
+:root{color-scheme:light;--ink:#202622;--muted:#68716a;--paper:#fffefa;--line:#d9ddd5;--green:#1c6a52;--wash:#f3f0e9;--shadow:0 12px 36px #26332212}
+*{box-sizing:border-box}body{margin:0;background:var(--wash);color:var(--ink);font:15px/1.4 ui-rounded,"SF Pro Rounded",system-ui,sans-serif}
+button,input,select{font:inherit}button{min-height:42px;padding:0 13px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);cursor:pointer}button:hover{border-color:#8b9c8d;background:#f6f8f2}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #80b99c;outline-offset:2px}button:disabled{opacity:.5;cursor:default}
+header{display:flex;align-items:center;gap:12px;max-width:1500px;margin:auto;padding:14px 22px}.brand{font-size:20px;font-weight:750;letter-spacing:-.04em}.brand small{display:block;font-size:11px;letter-spacing:.02em;color:var(--muted);font-weight:500}.spacer{flex:1}.version{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:5px 9px}.icon{font-size:18px}.primary{background:var(--green);color:white;border-color:var(--green);font-weight:650}.primary:hover{background:#14553f;color:white}.quiet{background:transparent}.shell{max-width:1500px;margin:auto;padding:0 22px 24px;display:grid;grid-template-columns:250px minmax(0,1fr);gap:16px;min-height:calc(100dvh - 82px)}
+aside,.work{border:1px solid var(--line);border-radius:18px;background:var(--paper);box-shadow:var(--shadow)}aside{padding:18px;display:flex;flex-direction:column;gap:18px}.section-title{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:750;margin:0 0 7px}.field{display:grid;gap:6px}.field label{font-size:13px;font-weight:650}.field select{width:100%;height:42px;border:1px solid var(--line);border-radius:11px;background:#fff;padding:0 10px}.hint{font-size:12px;color:var(--muted)}.range-row{display:flex;align-items:center;gap:8px}.range-row input{min-width:0;flex:1;accent-color:var(--green)}.range-row output{min-width:36px;text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px}.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tools button[aria-pressed=true]{border-color:var(--green);background:#e9f3ec;color:#14553f;font-weight:700}.swatches{display:flex;gap:8px;align-items:center}.swatches input{width:42px;height:42px;padding:2px;border:1px solid var(--line);border-radius:11px;background:white}.swatches input[type=range]{width:auto;flex:1;accent-color:var(--green)}.actions{display:flex;flex-wrap:wrap;gap:8px}.actions button{flex:1}.status{font-size:12px;color:var(--muted);min-height:18px}.status.error{color:#a7342b}.work{min-width:0;display:flex;flex-direction:column;overflow:hidden}.workbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--line)}.workbar .title{font-weight:700;max-width:min(44vw,440px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.canvas-wrap{padding:clamp(10px,2vw,24px);background:#ebe9e1;flex:1;min-height:320px;display:grid;place-items:center;overflow:auto}.stage{position:relative;width:min(100%,1000px);aspect-ratio:10/7;background:#fff;box-shadow:0 5px 22px #24271d21;touch-action:none;overflow:hidden}.stage svg{display:block;width:100%;height:100%;touch-action:none}.stage.drawing{cursor:crosshair}.stage image{pointer-events:none}.drawing-path{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}.placeholder{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:30px;color:var(--muted)}.placeholder strong{font-size:20px;color:var(--ink);margin-bottom:8px}.footer{padding:9px 14px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);display:flex;gap:10px;justify-content:space-between}.mobile-tools{display:none}
+@media(max-width:800px){header{padding:10px 12px}.shell{display:flex;flex-direction:column;padding:0 10px 12px;gap:10px;min-height:calc(100dvh - 65px)}aside{order:2;padding:12px;gap:12px}.work{order:1;min-height:55dvh}.canvas-wrap{min-height:35dvh;padding:8px}.workbar{padding:8px}.version{margin-left:auto}.hide-mobile{display:none}.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.actions button{min-width:90px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Trace Studio<small>Look closely. Follow a line. Make it yours.</small></div>
+  <div class="spacer"></div>
+  <span class="version" id="version" title="App version">v0.1.0</span>
+  <button id="export" class="primary" title="Download your drawing as an SVG">Export SVG</button>
+</header>
+<main class="shell">
+  <aside aria-label="Drawing controls">
+    <div>
+      <p class="section-title">Start with a picture</p>
+      <div class="field">
+        <label for="source">Reference</label>
+        <select id="source"><option value="">Choose a picture…</option></select>
+      </div>
+      <div class="actions" style="margin-top:8px"><button id="upload" title="Open an image or SVG from this device">Open picture…</button><input id="file" type="file" accept="image/*,.svg,image/svg+xml" hidden></div>
+      <div class="hint" id="sourceHint" style="margin-top:7px">Pick a drawing from this repo or open one from your device.</div>
+    </div>
+    <div>
+      <p class="section-title">Let the lines show through</p>
+      <div class="field"><label for="opacity">Picture visibility</label><div class="range-row"><input id="opacity" type="range" min="0" max="100" value="38"><output id="opacityOut">38%</output></div></div>
+    </div>
+    <div>
+      <p class="section-title">Make a mark</p>
+      <div class="tools"><button id="drawMode" aria-pressed="true" title="Draw on top of the reference">✎ Trace</button><button id="viewMode" aria-pressed="false" title="Look around without drawing">◉ Look</button></div>
+      <div class="field" style="margin-top:12px"><label>Line</label><div class="swatches"><input id="color" type="color" value="#202622" aria-label="Line color"><input id="width" type="range" min="1" max="18" value="4" aria-label="Line width"><output id="widthOut">4</output></div></div>
+      <div class="hint" style="margin-top:6px">Draw with a finger, pencil or mouse. Choose Look to explore without adding a stroke.</div>
+    </div>
+    <div>
+      <p class="section-title">Keep exploring</p>
+      <div class="actions"><button id="undo" title="Undo the last stroke">↶ Undo</button><button id="clear" title="Clear your strokes">Clear</button></div>
+    </div>
+    <div id="status" class="status" role="status" aria-live="polite">Your strokes save in this browser as you draw.</div>
+  </aside>
+  <section class="work" aria-label="Tracing canvas">
+    <div class="workbar"><span id="pictureTitle" class="title">Choose a reference to begin</span><span class="spacer"></span><button id="fit" class="quiet" title="Fit the page in view">Fit page</button><span class="version hide-mobile">Drawings stay on this device</span></div>
+    <div class="canvas-wrap"><div id="stage" class="stage drawing">
+      <svg id="paper" viewBox="0 0 1000 700" role="img" aria-label="Your drawing canvas">
+        <image id="reference" x="0" y="0" width="1000" height="700" preserveAspectRatio="xMidYMid meet" opacity=".38"></image>
+        <g id="strokes"></g><path id="liveStroke" class="drawing-path" display="none"></path>
+      </svg>
+      <div id="placeholder" class="placeholder"><strong>A page waiting for a picture</strong><span>Choose a reference on the left, then trace a detail that catches your eye.</span></div>
+    </div></div>
+    <div class="footer"><span id="footerSource">Reference layer · Drawing layer</span><span id="strokeCount">0 strokes</span></div>
+  </section>
+</main>
+<script>
+(() => {
+'use strict';
+const VERSION='0.1.0', REPO='JadanPoll/Trace.Trace', API='https://api.github.com/repos/';
+const KEY='trace-studio.v1', $=s=>document.querySelector(s);
+const ui={source:$('#source'),file:$('#file'),stage:$('#stage'),reference:$('#reference'),strokes:$('#strokes'),live:$('#liveStroke'),placeholder:$('#placeholder'),status:$('#status'),title:$('#pictureTitle'),opacity:$('#opacity'),opacityOut:$('#opacityOut'),color:$('#color'),width:$('#width'),widthOut:$('#widthOut'),undo:$('#undo'),clear:$('#clear'),count:$('#strokeCount'),draw:$('#drawMode'),look:$('#viewMode')};
+let source={name:'',url:'',data:''},paths=[],active=null,mode='draw',generation=0;
+const safeText=x=>String(x??'').trim();
+function say(message,error=false){ui.status.textContent=message;ui.status.classList.toggle('error',error)}
+function restore(){
+  try{const raw=localStorage.getItem(KEY);if(!raw)return;const d=JSON.parse(raw);if(d?.schema!=='trace-studio.v1')return;
+    source=d.source&&typeof d.source==='object'?d.source:source;
+    paths=Array.isArray(d.paths)?d.paths.filter(p=>typeof p.d==='string'&&p.d.length<200000):[];
+    if(Number.isFinite(d.opacity))ui.opacity.value=String(Math.max(0,Math.min(100,d.opacity)));
+    if(/^#[0-9a-f]{6}$/i.test(d.color||''))ui.color.value=d.color;
+    if(Number.isFinite(d.width))ui.width.value=String(Math.max(1,Math.min(18,d.width)));
+  }catch(e){say('Saved draft could not be read. Starting a fresh page.',true)}
+}
+function persist(){
+  try{localStorage.setItem(KEY,JSON.stringify({schema:'trace-studio.v1',source,paths,opacity:+ui.opacity.value,color:ui.color.value,width:+ui.width.value}));return true}
+  catch(e){say('Browser storage is full. Export your SVG to keep this work.',true);return false}
+}
+function renderPaths(){
+  ui.strokes.replaceChildren(...paths.map(p=>{const el=document.createElementNS('http://www.w3.org/2000/svg','path');el.setAttribute('d',p.d);el.setAttribute('stroke',p.color);el.setAttribute('stroke-width',p.width);el.setAttribute('class','drawing-path');return el}));
+  ui.count.textContent=paths.length+' stroke'+(paths.length===1?'':'s');ui.undo.disabled=!paths.length;
+}
+function renderSource(){
+  const url=source.data||source.url;
+  if(url){ui.reference.setAttribute('href',url);ui.reference.setAttribute('opacity',String(+ui.opacity.value/100));ui.placeholder.hidden=true;ui.title.textContent=source.name||'Reference';ui.footerSource.textContent=(source.data?'Device picture':'Repo picture')+' · Drawing layer'}
+  else{ui.reference.removeAttribute('href');ui.placeholder.hidden=false;ui.title.textContent='Choose a reference to begin';ui.footerSource.textContent='Reference layer · Drawing layer'}
+  ui.opacityOut.value=ui.opacity.value+'%';ui.opacityOut.textContent=ui.opacity.value+'%';ui.widthOut.value=ui.width.value;ui.widthOut.textContent=ui.width.value;
+}
+function setSource(item){
+  source={name:safeText(item.name)||'Untitled picture',url:item.url||'',data:item.data||''};paths=[];renderSource();renderPaths();persist();say('Reference ready. Trace a line or switch to Look.');
+}
+async function loadGallery(){
+  const token=++generation;ui.source.innerHTML='<option value="">Loading repo pictures…</option>';
+  try{
+    const response=await fetch(API+REPO+'/contents',{headers:{Accept:'application/vnd.github+json'}});
+    if(!response.ok)throw Error('GitHub returned '+response.status);
+    const files=await response.json();
+    if(token!==generation)return;
+    const images=files.filter(f=>f.type==='file'&&/\.(svg|png|jpe?g|webp|gif)$/i.test(f.name));
+    ui.source.replaceChildren(new Option('Choose a picture…',''));
+    for(const f of images){const o=new Option(f.name,f.download_url);o.dataset.name=f.name;ui.source.add(o)}
+    const matching=images.find(f=>f.download_url===source.url);
+    if(matching)ui.source.value=matching.download_url;
+    if(!images.length)say('No pictures found in the repository yet. Open one from your device.',true);
+    else if(!source.url&&!source.data)say(images.length+' repo pictures ready. Pick one to begin.');
+  }catch(e){if(token!==generation)return;ui.source.replaceChildren(new Option('Repo gallery unavailable',''));say('Could not load repo pictures. Open a local image or SVG instead.',true)}
+}
+function point(e){const p=ui.paper.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const m=ui.paper.getScreenCTM();if(!m)return{x:0,y:0};const q=p.matrixTransform(m.inverse());return{x:Math.round(q.x*10)/10,y:Math.round(q.y*10)/10}}
+function start(e){if(mode!=='draw'||(!source.url&&!source.data))return;e.preventDefault();ui.stage.setPointerCapture(e.pointerId);const p=point(e);active={d:'M '+p.x+' '+p.y,color:ui.color.value,width:ui.width.value};ui.live.setAttribute('display','');ui.live.setAttribute('d',active.d);ui.live.setAttribute('stroke',active.color);ui.live.setAttribute('stroke-width',active.width)}
+function move(e){if(!active)return;const p=point(e);active.d+=' L '+p.x+' '+p.y;ui.live.setAttribute('d',active.d)}
+function finish(){if(!active)return;paths.push(active);active=null;ui.live.setAttribute('display','none');renderPaths();persist()}
+function setMode(next){mode=next;ui.draw.setAttribute('aria-pressed',String(next==='draw'));ui.look.setAttribute('aria-pressed',String(next==='look'));ui.stage.classList.toggle('drawing',next==='draw');say(next==='draw'?'Trace mode. Draw a line you notice.':'Look mode. Explore the picture without drawing.')}
+function exportSvg(){
+  if(!source.url&&!source.data){say('Choose a reference before exporting.',true);return}
+  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('xmlns',ns);svg.setAttribute('viewBox','0 0 1000 700');svg.setAttribute('width','1000');svg.setAttribute('height','700');
+  const image=document.createElementNS(ns,'image');image.setAttribute('x','0');image.setAttribute('y','0');image.setAttribute('width','1000');image.setAttribute('height','700');image.setAttribute('preserveAspectRatio','xMidYMid meet');image.setAttribute('opacity',String(+ui.opacity.value/100));image.setAttribute('href',source.data||source.url);svg.append(image);
+  for(const p of paths){const line=document.createElementNS(ns,'path');line.setAttribute('d',p.d);line.setAttribute('fill','none');line.setAttribute('stroke',p.color);line.setAttribute('stroke-width',p.width);line.setAttribute('stroke-linecap','round');line.setAttribute('stroke-linejoin','round');svg.append(line)}
+  const blob=new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(source.name||'trace').replace(/\.[^.]+$/,'').replace(/[^a-z0-9_-]+/gi,'-')+'-trace.svg';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);say('SVG exported. Your lines remain editable paths.');
+}
+$('#upload').addEventListener('click',()=>ui.file.click());
+ui.file.addEventListener('change',async()=>{const file=ui.file.files?.[0];if(!file)return;if(file.size>12*1024*1024){say('That picture is over 12 MB. Choose a smaller file.',true);return}try{const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(r.error);r.readAsDataURL(file)});setSource({name:file.name,data})}catch(e){say('Could not open that picture.',true)}ui.file.value=''});
+ui.source.addEventListener('change',()=>{if(ui.source.value){const option=ui.source.selectedOptions[0];setSource({name:option.dataset.name||option.textContent,url:ui.source.value})}});
+ui.stage.addEventListener('pointerdown',start);ui.stage.addEventListener('pointermove',move);ui.stage.addEventListener('pointerup',finish);ui.stage.addEventListener('pointercancel',finish);
+ui.opacity.addEventListener('input',()=>{renderSource();persist()});ui.width.addEventListener('input',renderSource);ui.color.addEventListener('input',()=>{});
+ui.draw.addEventListener('click',()=>setMode('draw'));ui.look.addEventListener('click',()=>setMode('look'));
+ui.undo.addEventListener('click',()=>{paths.pop();renderPaths();persist();say('Last stroke removed.')});
+ui.clear.addEventListener('click',()=>{if(!paths.length)return;paths=[];renderPaths();persist();say('Tracing layer cleared.')});
+$('#export').addEventListener('click',exportSvg);$('#fit').addEventListener('click',()=>{ui.stage.scrollIntoView({behavior:'smooth',block:'center'});say('Page fitted in the drawing area.')});
+restore();renderSource();renderPaths();loadGallery();
+})();
+</script>
+</body>
+</html>
