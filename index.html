@@ -73,7 +73,7 @@ function pointerMove(e){
   if(pointers.has(e.pointerId))pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(gesture&&pointers.size>=2){
     const [a,b]=[...pointers.values()],center={x:(a.x+b.x)/2,y:(a.y+b.y)/2},distance=Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));
-    const rect=gesture.rect,factor=distance/gesture.distance,width=clamp(gesture.view.width/factor,160,1000),height=width*.7;
+    const rect=gesture.rect,factor=distance/gesture.distance,width=Math.max(160,Math.min(1000,gesture.view.width/factor)),height=width*.7;
     const anchorX=gesture.view.x+(gesture.center.x-rect.left)/rect.width*gesture.view.width;
     const anchorY=gesture.view.y+(gesture.center.y-rect.top)/rect.height*gesture.view.height;
     setView({x:anchorX-(center.x-rect.left)/rect.width*width,y:anchorY-(center.y-rect.top)/rect.height*height,width,height});
