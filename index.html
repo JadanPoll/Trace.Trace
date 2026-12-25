@@ -16,6 +16,7 @@
     <label for="opacity">Fade</label><input id="opacity" type="range" min="10" max="100" value="45" title="Fade the reference picture">
     <button id="guide" aria-pressed="true" title="Hide or show the reference picture">Guide on</button>
     <input id="color" type="color" value="#202622" aria-label="Line color">
+    <label for="strokeSize">Size</label><input id="strokeSize" type="range" min="1" max="14" value="4" title="Line width"><output id="sizeValue">4</output>
     <button id="fit" title="Reset zoom and center the picture">Fit</button>
     <button id="undo" title="Undo last line">Undo</button>
     <button id="clear">Clear</button>
@@ -35,8 +36,13 @@ const picker=$('#art'),svg=$('#drawing'),image=$('#reference'),lines=$('#lines')
 let strokes=[],active=null,selectedUrl='',view={x:0,y:0,width:1000,height:700},pointers=new Map(),gesture=null,suppressDraw=false,guideVisible=true;
 function say(text){status.textContent=text}
 function setGuide(visible){guideVisible=visible;image.setAttribute('opacity',visible?String(+$('#opacity').value/100):'0');const button=$('#guide');button.textContent=visible?'Guide on':'Guide off';button.setAttribute('aria-pressed',String(visible))}
+function strokePath(points){
+  const first=points[0];let d='M '+first.x.toFixed(1)+' '+first.y.toFixed(1);
+  for(let i=1;i<points.length-1;i++){const p=points[i],next=points[i+1],x=(p.x+next.x)/2,y=(p.y+next.y)/2;d+=' Q '+p.x.toFixed(1)+' '+p.y.toFixed(1)+' '+x.toFixed(1)+' '+y.toFixed(1)}
+  const last=points[points.length-1];return d+' Q '+last.x.toFixed(1)+' '+last.y.toFixed(1)+' '+last.x.toFixed(1)+' '+last.y.toFixed(1);
+}
 function draw(){
-  lines.replaceChildren(...strokes.map(s=>{const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',s.d);p.setAttribute('stroke',s.color);p.setAttribute('stroke-width','4');return p}));
+  lines.replaceChildren(...strokes.map(s=>{const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',s.d);p.setAttribute('stroke',s.color);p.setAttribute('stroke-width',s.width);p.setAttribute('stroke-linecap','round');p.setAttribute('stroke-linejoin','round');return p}));
   $('#undo').disabled=!strokes.length;
 }
 function choose(url,name){
@@ -70,7 +76,7 @@ function pointerDown(e){
   e.preventDefault();svg.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(pointers.size>=2){if(pointers.size===2)beginGesture();return}
   if(suppressDraw)return;
-  const p=point(e);active={d:'M '+p.x.toFixed(1)+' '+p.y.toFixed(1),color:$('#color').value};current.setAttribute('display','');current.setAttribute('stroke',active.color);current.setAttribute('d',active.d);
+  const p=point(e);active={points:[p],d:'M '+p.x.toFixed(1)+' '+p.y.toFixed(1)+' L '+p.x.toFixed(1)+' '+p.y.toFixed(1),color:$('#color').value,width:+$('#strokeSize').value};current.setAttribute('display','');current.setAttribute('stroke',active.color);current.setAttribute('stroke-width',active.width);current.setAttribute('stroke-linecap','round');current.setAttribute('stroke-linejoin','round');current.setAttribute('d',active.d);
 }
 function pointerMove(e){
   if(pointers.has(e.pointerId))pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -82,7 +88,9 @@ function pointerMove(e){
     setView({x:anchorX-(center.x-rect.left)/rect.width*width,y:anchorY-(center.y-rect.top)/rect.height*height,width,height});
     return;
   }
-  if(!active)return;const p=point(e);active.d+=' L '+p.x.toFixed(1)+' '+p.y.toFixed(1);current.setAttribute('d',active.d);
+  if(!active)return;
+  for(const sample of (e.getCoalescedEvents?.()||[e])){const p=point(sample),last=active.points[active.points.length-1];if(Math.hypot(p.x-last.x,p.y-last.y)>.35)active.points.push(p)}
+  active.d=strokePath(active.points);current.setAttribute('d',active.d);
 }
 function finishStroke(){if(!active)return;strokes.push(active);active=null;current.setAttribute('display','none');draw()}
 function pointerEnd(e){
@@ -93,6 +101,7 @@ function pointerEnd(e){
 svg.addEventListener('pointerdown',pointerDown);svg.addEventListener('pointermove',pointerMove);
 svg.addEventListener('pointerup',pointerEnd);svg.addEventListener('pointercancel',pointerEnd);
 $('#fit').addEventListener('click',()=>{setView({x:0,y:0,width:1000,height:700});say('Picture fitted to page')});
+$('#strokeSize').addEventListener('input',()=>$('#sizeValue').value=$('#sizeValue').textContent=$('#strokeSize').value);
 $('#undo').addEventListener('click',()=>{strokes.pop();draw()});
 $('#clear').addEventListener('click',()=>{strokes=[];draw()});
 $('#save').addEventListener('click',async()=>{
@@ -104,7 +113,7 @@ $('#save').addEventListener('click',async()=>{
     const picture=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(reader.error);reader.readAsDataURL(pictureBlob)});
     const out=document.createElementNS('http://www.w3.org/2000/svg','svg');out.setAttribute('xmlns','http://www.w3.org/2000/svg');out.setAttribute('viewBox','0 0 1000 700');
     const ref=document.createElementNS(out.namespaceURI,'image');for(const [k,v] of Object.entries({href:picture,x:0,y:0,width:1000,height:700,preserveAspectRatio:'xMidYMid meet',opacity:+$('#opacity').value/100}))ref.setAttribute(k,v);out.append(ref);
-    for(const s of strokes){const p=document.createElementNS(out.namespaceURI,'path');p.setAttribute('d',s.d);p.setAttribute('fill','none');p.setAttribute('stroke',s.color);p.setAttribute('stroke-width','4');p.setAttribute('stroke-linecap','round');p.setAttribute('stroke-linejoin','round');out.append(p)}
+    for(const s of strokes){const p=document.createElementNS(out.namespaceURI,'path');p.setAttribute('d',s.d);p.setAttribute('fill','none');p.setAttribute('stroke',s.color);p.setAttribute('stroke-width',s.width);p.setAttribute('stroke-linecap','round');p.setAttribute('stroke-linejoin','round');out.append(p)}
     const a=document.createElement('a'),blob=new Blob([new XMLSerializer().serializeToString(out)],{type:'image/svg+xml'});a.href=URL.createObjectURL(blob);a.download=(picker.selectedOptions[0]?.textContent||'trace').replace(/\\.[^.]+$/,'')+'-trace.svg';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);say('SVG downloaded with its picture included');
   }catch{say('Could not include the picture in the SVG. Check the connection and try again.')}
 });
