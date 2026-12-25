@@ -1,2 +1,7 @@
-lolll this is not a troll repo, I actually want to learn how to draw and design and have creativity with drawing and design so  
-AI creates SVG drawings which i store in this repo and using some html i can select from any and simply learn to trace over them and create from them.
+# Trace
+
+A small drawing practice page: choose one of the pictures stored in this repository, fade it back, and trace over it. Your marks are SVG paths.
+
+Open [index.html](index.html) in a browser with internet access. It lists SVG and image files from the repository root. **Download SVG** exports the reference and your lines together; the reference remains linked to its repository URL.
+
+Add more reference pictures to the repository root and reload the page.
