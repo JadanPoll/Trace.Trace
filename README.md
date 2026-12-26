@@ -11,4 +11,10 @@ A drawing and animation practice page. Choose a picture in the repository, fade 
 - **Download sprite sheet** saves the sequence as one SVG, with frames arranged side by side.
 - **Save project / Open project** preserve and restore the editable frame sequence and drawing settings in a `.trace.json` file.
 
-Open [index.html](index.html) in a browser with internet access. It loads [trace.js](trace.js) and lists SVG and image files stored in the repository root. Add more references there and reload the page.
+## Updating
+
+The inline HTML bootstrap checks the latest GitHub commit with a six-second deadline, remembers the last known SHA, and loads `trace.js` from the same commit as the page. The branch entrypoint uses raw.githack's mutable URL; the version badge and commit-pinned builds use hash-addressed rawcdn.githack URLs.
+
+A stale cached HTML entrypoint can still delay the bootstrap itself. A guarantee that every refresh receives the newest HTML requires an entrypoint host that serves HTML with `Cache-Control: no-cache`; JavaScript inside the page cannot change the host's response headers.
+
+Open [index.html](index.html) in a browser with internet access. The app loads [trace.js](trace.js) and lists SVG and image files stored in the repository root. Add more references there and reload the page.
