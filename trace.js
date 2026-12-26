@@ -9,19 +9,25 @@ const ui={
   picker:$('#art'),svg:$('#drawing'),image:$('#reference'),grid:$('#grid'),
   ghost:$('#ghost'),lines:$('#lines'),current:$('#current'),empty:$('#empty'),
   status:$('#status'),mode:$('#mode'),color:$('#color'),size:$('#strokeSize'),
-  sizeValue:$('#sizeValue'),fps:$('#fps'),fpsValue:$('#fpsValue'),
+  sizeControl:$('#sizeControl'),sizeValue:$('#sizeValue'),fps:$('#fps'),fpsValue:$('#fpsValue'),
   guide:$('#guide'),onion:$('#onion'),play:$('#play'),frameCount:$('#frameCount')
 };
 const state={
   frames:[{strokes:[]}],frameIndex:0,selectedUrl:'',mode:'line',
   activeStroke:null,view:{x:0,y:0,width:1000,height:700},
   pointers:new Map(),gesture:null,suppressDraw:false,
-  guideVisible:true,onion:false,playing:false,playTimer:0
+  guideVisible:true,onion:false,playing:false,playTimer:0,statusTimer:0
 };
 
 const currentFrame=()=>state.frames[state.frameIndex];
 const currentStrokes=()=>currentFrame().strokes;
-function say(message){ui.status.textContent=message}
+function say(message,duration=3600){
+  clearTimeout(state.statusTimer);
+  ui.status.textContent=message;
+  if(message)state.statusTimer=setTimeout(()=>{
+    if(ui.status.textContent===message)ui.status.textContent='';
+  },duration);
+}
 function stopPlayback(){
   state.playing=false;
   clearInterval(state.playTimer);
@@ -83,10 +89,10 @@ function render(){
   renderPaths(ui.ghost,state.onion&&previous?previous.strokes:[]);
   ui.ghost.setAttribute('display',state.onion&&state.frameIndex?'':'none');
   ui.frameCount.textContent='Frame '+(state.frameIndex+1)+' / '+state.frames.length;
+  $('#animationControls').hidden=state.frames.length<2;
   $('#undo').disabled=!currentStrokes().length;
   $('#prev').disabled=state.frameIndex===0;
   $('#next').disabled=state.frameIndex===state.frames.length-1;
-  $('#deleteFrame').disabled=state.frames.length===1&&!currentStrokes().length;
 }
 function showFrame(index){
   stopPlayback();
@@ -223,11 +229,9 @@ function duplicateFrame(){
 }
 function deleteFrame(){
   stopPlayback();
-  if(state.frames.length===1)state.frames[0]={strokes:[]};
-  else{
-    state.frames.splice(state.frameIndex,1);
-    state.frameIndex=Math.min(state.frameIndex,state.frames.length-1);
-  }
+  if(state.frames.length<2)return;
+  state.frames.splice(state.frameIndex,1);
+  state.frameIndex=Math.min(state.frameIndex,state.frames.length-1);
   render();
   say('Frame deleted');
 }
@@ -273,6 +277,7 @@ function loadProject(project){
   state.mode=project.mode==='pixel'?'pixel':'line';
   state.onion=!!project.settings?.onion;
   ui.mode.value=state.mode;
+  ui.sizeControl.hidden=state.mode==='pixel';
   ui.color.value=/^#[0-9a-f]{6}$/i.test(project.settings?.color)?project.settings.color:'#202622';
   ui.size.value=Number.isFinite(project.settings?.lineWidth)?Math.max(1,Math.min(14,project.settings.lineWidth)):4;
   ui.sizeValue.value=ui.sizeValue.textContent=ui.size.value;
@@ -362,7 +367,7 @@ ui.guide.addEventListener('click',()=>{setGuide(!state.guideVisible);say(state.g
 ui.mode.addEventListener('change',()=>{
   state.mode=ui.mode.value;
   ui.grid.setAttribute('display',state.mode==='pixel'?'':'none');
-  say(state.mode==='pixel'?'Pixel mode · each mark fills a 20 × 20 cell':'Line mode · smooth vector strokes');
+  ui.sizeControl.hidden=state.mode==='pixel';
 });
 ui.svg.addEventListener('pointerdown',pointerDown);
 ui.svg.addEventListener('pointermove',pointerMove);
@@ -395,11 +400,17 @@ ui.fps.addEventListener('input',()=>{
 $('#save').addEventListener('click',exportFrame);
 $('#sheet').addEventListener('click',exportSpriteSheet);
 $('#projectSave').addEventListener('click',exportProject);
-$('#projectOpen').addEventListener('click',()=>$('#projectFile').click());
+$('#projectOpen').addEventListener('click',()=>{$('#fileMenu').open=false;$('#projectFile').click()});
 $('#projectFile').addEventListener('change',event=>{
   const file=event.target.files[0];
   if(file)importProject(file);
   event.target.value='';
+});
+$('#save').addEventListener('click',()=>{$('#fileMenu').open=false});
+$('#sheet').addEventListener('click',()=>{$('#fileMenu').open=false});
+document.addEventListener('pointerdown',event=>{
+  const menu=$('#fileMenu');
+  if(menu.open&&!menu.contains(event.target))menu.open=false;
 });
 render();
 listPictures();
