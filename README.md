@@ -4,16 +4,15 @@ A drawing and animation practice page. Choose a picture in the repository, fade 
 
 ## Draw and animate
 
-- **Line / Pixel** switches between smooth strokes and block-by-block marks.
+- **Line / Pixel** switches between smooth strokes and block-by-block marks. Line size is shown only in Line mode.
 - **＋ Frame** starts a blank frame; **Duplicate** copies the current one so you can change a few marks.
-- **Onion** shows the previous frame faintly. **Play** previews the sequence; adjust FPS from 1 to 12.
-- **Download frame** saves the current drawing as a standalone SVG with its reference image embedded.
-- **Download sprite sheet** saves the sequence as one SVG, with frames arranged side by side.
-- **Save project / Open project** preserve and restore the editable frame sequence and drawing settings in a `.trace.json` file.
+- Frame navigation, **Onion**, **Play**, FPS, and **Delete** appear once the project has multiple frames.
+- **Save project** preserves the editable frame sequence and drawing settings in a `.trace.json` file. **File** contains Open project and the two SVG exports.
+- **Export frame SVG** saves the current drawing with its reference image embedded. **Export sprite sheet** arranges the frames side by side.
 
 ## Updating
 
-The inline HTML bootstrap checks the latest GitHub commit with a six-second deadline, remembers the last known SHA, and loads `trace.js` from the same commit as the page. The branch entrypoint uses raw.githack's mutable URL; the version badge and commit-pinned builds use hash-addressed rawcdn.githack URLs.
+The inline HTML bootstrap checks the latest GitHub commit with a six-second deadline, remembers the last known SHA, and loads `trace.js` from the same commit as the page. The branch entrypoint uses raw.githack's mutable URL; the version badge and commit-pinned builds use hash-addressed githack URLs.
 
 A stale cached HTML entrypoint can still delay the bootstrap itself. A guarantee that every refresh receives the newest HTML requires an entrypoint host that serves HTML with `Cache-Control: no-cache`; JavaScript inside the page cannot change the host's response headers.
 
