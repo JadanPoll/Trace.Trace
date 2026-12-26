@@ -252,7 +252,8 @@ path{stroke-linecap:round;stroke-linejoin:round}
       <span id="brushSwatch" class="brush-swatch" aria-hidden="true"></span>
       <span id="brushWidth" class="brush-width">4</span>
     </button>
-    <button id="inputModeButton" aria-pressed="false" title="Switch between direct drawing and relative pointer mode">Draw</button>
+    <button id="inputModeButton" aria-pressed="false" title="Switch between direct drawing and persistent offset pointer">Draw</button>
+    <button id="dragLockButton" aria-pressed="false" title="Lock pen down so you can lift and reposition your finger while drawing one continuous stroke (L)" hidden>Pen down</button>
     <details class="menu" id="practiceMenu">
       <summary title="Practice and proportion helpers">Helpers</summary>
       <div class="popover left">
@@ -324,7 +325,13 @@ path{stroke-linecap:round;stroke-linejoin:round}
         <path id="current" display="none"></path>
         <path id="currentMirror" display="none"></path>
         <g id="brushCursor" display="none" pointer-events="none">
-          <line id="brushTether" stroke="#252822" stroke-width="1.2" stroke-dasharray="3 3" opacity=".7"></line>
+          <line id="brushTether" stroke="#252822" stroke-width="1.2" stroke-dasharray="3 3" opacity=".55"></line>
+          <g id="brushCross" stroke="#252822" stroke-width="1.2" opacity=".75" display="none">
+            <line x1="-10" y1="0" x2="-4" y2="0"></line>
+            <line x1="4" y1="0" x2="10" y2="0"></line>
+            <line x1="0" y1="-10" x2="0" y2="-4"></line>
+            <line x1="0" y1="4" x2="0" y2="10"></line>
+          </g>
           <circle id="brushLine"></circle>
           <rect id="brushPixel"></rect>
         </g>
