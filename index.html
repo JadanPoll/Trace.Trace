@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="application-version" content="0.2.0">
+<meta name="application-version" content="0.2.1">
 <meta name="application-repository" content="JadanPoll/Trace.Trace">
 <script>
 (() => {
@@ -63,17 +63,21 @@
 body{margin:0}
 header{min-height:58px;padding:8px 14px;display:flex;align-items:center;gap:12px;background:#fffefa;border-bottom:1px solid #dcded7}
 h1{font-size:19px;margin:0}
-.bar{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.bar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}
 button,select,input{font:inherit}
 select,button{height:36px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:0 9px;color:inherit}
 button{cursor:pointer}button:hover{background:#edf3ed}button:disabled{opacity:.42;cursor:default}
 input[type=color]{height:36px;width:42px;padding:2px;border:1px solid var(--line);border-radius:8px;background:white}
 input[type=range]{accent-color:var(--green);vertical-align:middle}
-label,.hint{font-size:12px;color:#5e675f}
-#opacity{width:68px}#strokeSize{width:72px}#fps{width:62px}
-.grow{flex:1}.status{font-size:12px;color:#677068;white-space:nowrap}
+label{font-size:12px;color:#5e675f}
+#art{width:min(30vw,290px);min-width:145px}#opacity{width:68px}#strokeSize{width:72px}#fps{width:62px}
+.reference-controls,.size-controls{display:inline-flex;align-items:center;gap:6px}
+.grow{flex:1}.status{font-size:12px;color:#677068;max-width:230px}
 .release-badge{display:inline-flex;align-items:center;min-height:30px;padding:5px 9px;border-radius:999px;background:#566474;color:#fff;font-size:11px;font-weight:700;text-decoration:none;white-space:nowrap}
 .release-badge[data-state="current"]{background:#25694e}.release-badge[data-state="offline"]{background:#566474}
+.file-menu{position:relative}.file-menu summary{height:36px;display:flex;align-items:center;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;list-style:none}.file-menu summary::-webkit-details-marker{display:none}
+.file-popover{position:absolute;right:0;top:calc(100% + 5px);z-index:5;min-width:180px;display:grid;gap:5px;padding:7px;border:1px solid var(--line);border-radius:9px;background:#fff;box-shadow:0 8px 24px #2222}
+.file-popover button{text-align:left;white-space:nowrap}
 .page{height:calc(100dvh - 58px);display:grid;place-items:center;padding:18px}
 .paper{position:relative;width:min(100%,1100px);aspect-ratio:10/7;background:#fff;box-shadow:0 8px 32px #2222;touch-action:none}
 .paper svg{display:block;width:100%;height:100%}
@@ -81,29 +85,28 @@ svg image{pointer-events:none}
 path{stroke-linecap:round;stroke-linejoin:round}
 .empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#6c746b;padding:24px;pointer-events:none}
 .empty[hidden]{display:none}.empty strong{font-size:21px;color:#30362f}.empty span{margin-top:6px}
-.framebar{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px}
+.framebar{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.animation-controls{display:inline-flex;align-items:center;gap:8px}
+.animation-controls[hidden],.size-controls[hidden]{display:none}
 .framebar button{height:34px}.frame-count{min-width:70px;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}
-@media(max-width:900px){header{align-items:flex-start;flex-direction:column;gap:7px}.page{height:calc(100dvh - 140px);padding:8px}.bar{gap:5px}.framebar{flex-wrap:wrap}.status{white-space:normal}}
+@media(max-width:900px){header{align-items:flex-start;flex-direction:column;gap:7px}.page{height:calc(100dvh - 140px);padding:8px}.bar{gap:5px}.status{white-space:normal}#art{width:min(50vw,290px)}}
 </style>
 </head>
 <body>
 <header>
   <h1>Trace</h1>
-  <a id="version" class="release-badge" data-state="checking" href="https://raw.githack.com/JadanPoll/Trace.Trace/refs/heads/main/index.html" title="Checking the latest Trace build">v0.2.0 · checking</a>
+  <a id="version" class="release-badge" data-state="checking" href="https://raw.githack.com/JadanPoll/Trace.Trace/refs/heads/main/index.html" title="Checking the latest Trace build">v0.2.1 · checking</a>
   <div class="bar">
     <label for="art">Picture</label><select id="art"><option value="">Loading…</option></select>
-    <label for="opacity">Fade</label><input id="opacity" type="range" min="10" max="100" value="45" title="Fade the reference picture">
-    <button id="guide" aria-pressed="true" title="Hide or show the reference picture">Guide on</button>
+    <span class="reference-controls"><label for="opacity">Fade</label><input id="opacity" type="range" min="10" max="100" value="45" title="Fade the reference picture"><button id="guide" aria-pressed="true" title="Hide or show the reference picture">Guide on</button></span>
     <select id="mode" aria-label="Drawing mode" title="Choose freehand lines or pixel cells"><option value="line">Line</option><option value="pixel">Pixel</option></select>
-    <input id="color" type="color" value="#202622" aria-label="Line color">
-    <label for="strokeSize">Size</label><input id="strokeSize" type="range" min="1" max="14" value="4" title="Line width"><output id="sizeValue">4</output>
+    <input id="color" type="color" value="#202622" aria-label="Mark color">
+    <span class="size-controls" id="sizeControl"><label for="strokeSize">Size</label><input id="strokeSize" type="range" min="1" max="14" value="4" title="Line width"><output id="sizeValue">4</output></span>
     <button id="fit" title="Reset zoom and center the picture">Fit</button>
     <button id="undo" title="Undo last mark">Undo</button>
     <button id="clear">Clear frame</button>
-    <button id="save">Download frame</button>
-    <button id="sheet">Download sprite sheet</button>
-    <button id="projectOpen">Open project</button>
     <button id="projectSave">Save project</button>
+    <details class="file-menu" id="fileMenu"><summary>File</summary><div class="file-popover"><button id="projectOpen">Open project…</button><button id="save">Export frame SVG</button><button id="sheet">Export sprite sheet</button></div></details>
     <input id="projectFile" type="file" accept=".json,.trace.json,application/json" hidden>
   </div>
   <span class="grow"></span><span id="status" class="status">Choose a picture, then trace or make frames.</span>
@@ -121,15 +124,16 @@ path{stroke-linecap:round;stroke-linejoin:round}
       <div id="empty" class="empty"><strong>Choose a picture to begin</strong><span>Draw over it, or switch to Pixel mode for block-by-block marks.</span></div>
     </div>
     <div class="framebar" aria-label="Animation frames">
-      <button id="prev" title="Previous frame">←</button>
       <span id="frameCount" class="frame-count">Frame 1 / 1</span>
-      <button id="next" title="Next frame">→</button>
       <button id="addFrame" title="Add a blank frame">＋ Frame</button>
       <button id="duplicate" title="Copy this frame">Duplicate</button>
-      <button id="deleteFrame" title="Delete this frame">Delete</button>
-      <button id="onion" aria-pressed="false" title="Show the previous frame faintly">Onion off</button>
-      <button id="play" aria-pressed="false" title="Play or pause the animation">▶ Play</button>
-      <label for="fps">FPS</label><input id="fps" type="range" min="1" max="12" value="6"><output id="fpsValue">6</output>
+      <span class="animation-controls" id="animationControls" hidden>
+        <button id="prev" title="Previous frame">←</button><button id="next" title="Next frame">→</button>
+        <button id="deleteFrame" title="Delete this frame">Delete</button>
+        <button id="onion" aria-pressed="false" title="Show the previous frame faintly">Onion off</button>
+        <button id="play" aria-pressed="false" title="Play or pause the animation">▶ Play</button>
+        <label for="fps">FPS</label><input id="fps" type="range" min="1" max="12" value="6"><output id="fpsValue">6</output>
+      </span>
     </div>
   </div>
 </main>
