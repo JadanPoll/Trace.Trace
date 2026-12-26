@@ -403,4 +403,6 @@ $('#projectFile').addEventListener('change',event=>{
 });
 render();
 listPictures();
+window.__TRACE_APP_READY__=true;
+window.__TRACE_RELEASE_PAINT__?.(window.__TRACE_RELEASE_STATE__);
 })();
