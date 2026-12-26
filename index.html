@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="application-version" content="0.3.1">
+<meta name="application-version" content="0.4.0">
 <meta name="application-repository" content="JadanPoll/Trace.Trace">
 <script>
 (() => {
@@ -89,20 +89,21 @@ path{stroke-linecap:round;stroke-linejoin:round}
 .animation-controls{display:inline-flex;align-items:center;gap:8px}
 .animation-controls[hidden]{display:none}
 .framebar button{height:34px}.frame-count{min-width:70px;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}
-.brush-button{display:inline-flex;align-items:center;gap:7px;min-width:104px;font-weight:650}.brush-swatch{width:14px;height:14px;border:2px solid #7c877e;border-radius:50%;background:#202622}.brush-width{min-width:12px;font-variant-numeric:tabular-nums}.brush-button[aria-expanded="true"]{background:#e9f1eb;border-color:var(--green)}
+.input-mode-button[aria-pressed="true"]{background:#25694e;color:white;border-color:#25694e}.brush-button{display:inline-flex;align-items:center;gap:7px;min-width:104px;font-weight:650}.brush-swatch{width:14px;height:14px;border:2px solid #7c877e;border-radius:50%;background:#202622}.brush-width{min-width:12px;font-variant-numeric:tabular-nums}.brush-button[aria-expanded="true"]{background:#e9f1eb;border-color:var(--green)}
 .quick-tools{position:fixed;z-index:50;width:220px;padding:8px;display:grid;gap:6px;border:1px solid #aeb8ae;border-radius:12px;background:#fffef8;box-shadow:0 10px 32px #17251e40;color:#252822;touch-action:none;user-select:none;-webkit-user-select:none}
 .quick-tools[hidden]{display:none}.quick-head,.quick-row{display:flex;align-items:center;justify-content:space-between;gap:6px}.quick-head{font-size:12px;font-weight:700}.quick-tools button{height:34px;padding:0 9px;font-size:12px;touch-action:none}.quick-modes button{flex:1}.quick-tools button[aria-pressed="true"]{background:#25694e;color:white;border-color:#25694e}.quick-tools [data-hover="true"]{outline:2px solid #e89928;outline-offset:2px}.quick-colors{justify-content:flex-start}.quick-color{width:28px;padding:0!important;border-radius:50%!important}.quick-color[aria-pressed="true"]{outline:2px solid #202622;outline-offset:2px}.quick-color-picker{width:34px!important;padding:2px!important;border-radius:8px!important}.quick-size{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px}.quick-size label{font-size:12px}.quick-size input{width:100%}.quick-size output{min-width:17px;text-align:right;font-variant-numeric:tabular-nums}
-.quick-size[hidden]{display:none}
+.quick-size[hidden],.quick-speed[hidden]{display:none}.quick-speed{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px}.quick-speed label{font-size:12px}.quick-speed input{width:100%}.quick-speed output{min-width:34px;text-align:right;font-variant-numeric:tabular-nums}
 @media(max-width:900px){header{align-items:flex-start;flex-direction:column;gap:7px}.page{height:calc(100dvh - 140px);padding:8px}.bar{gap:5px}.status{white-space:normal}#art{width:min(50vw,290px)}}
 </style>
 </head>
 <body>
 <header>
   <h1>Trace</h1>
-  <a id="version" class="release-badge" data-state="checking" href="https://raw.githack.com/JadanPoll/Trace.Trace/refs/heads/main/index.html" title="Checking the latest Trace build">v0.3.1 · checking</a>
+  <a id="version" class="release-badge" data-state="checking" href="https://raw.githack.com/JadanPoll/Trace.Trace/refs/heads/main/index.html" title="Checking the latest Trace build">v0.4.0 · checking</a>
   <div class="bar">
     <label for="art">Picture</label><select id="art"><option value="">Loading…</option></select>
     <span class="reference-controls"><label for="opacity">Fade</label><input id="opacity" type="range" min="10" max="100" value="45" title="Fade the reference picture"><button id="guide" aria-pressed="true" title="Hide or show the reference picture">Guide on</button></span>
+    <button id="inputModeButton" class="input-mode-button" aria-pressed="false" title="Switch between direct finger drawing and relative pointer control">Draw</button>
     <button id="brushButton" class="brush-button" aria-expanded="false" aria-controls="quickTools" title="Tap to change brush; hold on the canvas for the same quick tools"><span id="brushName">Line</span><span id="brushSwatch" class="brush-swatch" aria-hidden="true"></span><span id="brushWidth" class="brush-width">4</span></button>
     <button id="fit" title="Reset zoom and center the picture">Fit</button>
     <button id="undo" title="Undo last mark">Undo</button>
@@ -152,6 +153,7 @@ path{stroke-linecap:round;stroke-linejoin:round}
     <input id="color" class="quick-color-picker" type="color" value="#202622" aria-label="Custom mark color" title="Choose any color">
   </div>
   <div class="quick-size" id="quickSizeRow"><label for="strokeSize">Size</label><input id="strokeSize" type="range" min="1" max="14" value="4" title="Line width"><output id="sizeValue">4</output></div>
+  <div class="quick-speed" id="pointerSpeedRow" hidden><label for="pointerSpeed">Pointer</label><input id="pointerSpeed" type="range" min="0.25" max="1.5" step="0.25" value="0.75" title="Relative pointer speed"><output id="pointerSpeedValue">0.75×</output></div>
 </div>
 <script type="module">
 const status=document.querySelector('#status');
