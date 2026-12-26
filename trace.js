@@ -10,15 +10,17 @@ const ui={
   ghost:$('#ghost'),lines:$('#lines'),current:$('#current'),empty:$('#empty'),
   brushCursor:$('#brushCursor'),brushTether:$('#brushTether'),brushLine:$('#brushLine'),brushPixel:$('#brushPixel'),quickTools:$('#quickTools'),
   brushButton:$('#brushButton'),brushName:$('#brushName'),brushSwatch:$('#brushSwatch'),brushWidth:$('#brushWidth'),
+  inputModeButton:$('#inputModeButton'),pointerSpeed:$('#pointerSpeed'),pointerSpeedRow:$('#pointerSpeedRow'),pointerSpeedValue:$('#pointerSpeedValue'),
   status:$('#status'),color:$('#color'),size:$('#strokeSize'),sizeValue:$('#sizeValue'),fps:$('#fps'),fpsValue:$('#fpsValue'),
   guide:$('#guide'),onion:$('#onion'),play:$('#play'),frameCount:$('#frameCount')
 };
 const state={
-  frames:[{strokes:[]}],frameIndex:0,selectedUrl:'',mode:'line',
+  frames:[{strokes:[]}],frameIndex:0,selectedUrl:'',mode:'line',inputMode:'draw',pointerSpeed:.75,
   activeStroke:null,strokeVisible:false,view:{x:0,y:0,width:1000,height:700},
   pointers:new Map(),gesture:null,suppressDraw:false,
   guideVisible:true,onion:false,playing:false,playTimer:0,statusTimer:0,
   activePointerId:null,pendingDraw:null,longPressTimer:0,snapTimer:0,snapPreview:null,
+  trackpadPosition:null,trackpadGesture:null,trackpadTimer:0,
   quickMenuOpen:false,quickMenuPointerId:null,quickHover:null,
   cursor:null,cursorTimer:0
 };
@@ -146,6 +148,12 @@ function brushPoints(event){
     :svgPointAt(x,fingerY);
   return{point,finger:svgPointAt(x,fingerY),pointerType:event.pointerType};
 }
+function trackpadPoints(cursorX,cursorY,fingerX,fingerY){
+  const rect=ui.svg.getBoundingClientRect();
+  const x=Math.max(rect.left,Math.min(rect.right,cursorX));
+  const y=Math.max(rect.top,Math.min(rect.bottom,cursorY));
+  return{point:svgPointAt(x,y),finger:svgPointAt(fingerX,fingerY),pointerType:'trackpad'};
+}
 function brushPreview(){
   const mode=state.quickHover?.mode||state.mode;
   const color=state.quickHover?.color||ui.color.value;
@@ -159,9 +167,10 @@ function brushPreview(){
   ui.brushCursor.setAttribute('transform','translate('+center.x+' '+center.y+')');
   ui.brushCursor.setAttribute('display','');
   ui.brushTether.setAttribute('x1','0');ui.brushTether.setAttribute('y1','0');
-  ui.brushTether.setAttribute('x2',cursor.pointerType==='touch'?cursor.finger.x-center.x:0);
-  ui.brushTether.setAttribute('y2',cursor.pointerType==='touch'?cursor.finger.y-center.y:0);
-  ui.brushTether.setAttribute('display',cursor.pointerType==='touch'?'':'none');
+  const tether=cursor.pointerType==='touch'||cursor.pointerType==='trackpad';
+  ui.brushTether.setAttribute('x2',tether?cursor.finger.x-center.x:0);
+  ui.brushTether.setAttribute('y2',tether?cursor.finger.y-center.y:0);
+  ui.brushTether.setAttribute('display',tether?'':'none');
   if(mode==='pixel'){
     ui.brushLine.setAttribute('display','none');
     ui.brushPixel.setAttribute('display','');
@@ -191,6 +200,22 @@ function setMode(mode){
   ui.grid.setAttribute('display',state.mode==='pixel'?'':'none');
   refreshQuickTools();brushPreview();
 }
+function setInputMode(mode){
+  state.inputMode=mode==='trackpad'?'trackpad':'draw';
+  clearTimeout(state.cursorTimer);
+  clearTimeout(state.trackpadTimer);state.trackpadGesture=null;
+  if(state.inputMode==='trackpad'){
+    const rect=ui.svg.getBoundingClientRect();
+    state.trackpadPosition={x:rect.left+rect.width/2,y:rect.top+rect.height/2};
+    state.cursor=trackpadPoints(state.trackpadPosition.x,state.trackpadPosition.y,state.trackpadPosition.x,state.trackpadPosition.y);
+  }else{
+    state.trackpadPosition=null;state.cursor=null;
+  }
+  refreshQuickTools();brushPreview();
+  say(state.inputMode==='trackpad'
+    ?'Trackpad: move cursor · hold, then drag to draw · tap to place a mark'
+    :'Finger draw: drag to draw · hold canvas for quick tools');
+}
 function refreshQuickTools(){
   ui.brushName.textContent=state.mode==='pixel'?'Pixel':'Line';
   ui.brushSwatch.style.background=ui.color.value;
@@ -198,15 +223,29 @@ function refreshQuickTools(){
   ui.brushWidth.textContent=ui.size.value;
   ui.brushButton.setAttribute('aria-expanded',String(state.quickMenuOpen));
   ui.brushButton.setAttribute('aria-label',state.mode+' brush, '+ui.color.value+(state.mode==='line'?', size '+ui.size.value:'')+'. Tap to change.');
+  ui.inputModeButton.textContent=state.inputMode==='trackpad'?'Pointer':'Draw';
+  ui.inputModeButton.setAttribute('aria-pressed',String(state.inputMode==='trackpad'));
+  ui.inputModeButton.setAttribute('aria-label',state.inputMode==='trackpad'
+    ?'Pointer mode on. Tap to return to direct finger drawing.'
+    :'Direct finger drawing on. Tap for relative pointer mode.');
+  ui.inputModeButton.title=state.inputMode==='trackpad'
+    ?'Relative pointer: move to aim, hold then drag to draw, tap to place a mark'
+    :'Direct finger drawing: drag to draw, tap to place a mark';
+  ui.brushButton.title=state.inputMode==='trackpad'
+    ?'Tap for brush options; two-finger tap on the canvas also opens them'
+    :'Tap for brush options; hold on the canvas to open them';
   for(const button of ui.quickTools.querySelectorAll('[data-quick-mode]'))
     button.setAttribute('aria-pressed',String(button.dataset.quickMode===state.mode));
   for(const button of ui.quickTools.querySelectorAll('[data-quick-color]'))
     button.setAttribute('aria-pressed',String(button.dataset.quickColor.toLowerCase()===ui.color.value.toLowerCase()));
   $('#quickSizeRow').hidden=state.mode==='pixel';
   ui.sizeValue.value=ui.sizeValue.textContent=ui.size.value;
+  ui.pointerSpeed.value=state.pointerSpeed;
+  ui.pointerSpeedValue.value=ui.pointerSpeedValue.textContent=state.pointerSpeed+'×';
+  ui.pointerSpeedRow.hidden=state.inputMode!=='trackpad';
 }
 function showQuickTools(x,y,placement='above'){
-  const width=220,height=170,margin=8;
+  const width=220,height=205,margin=8;
   ui.quickTools.style.left=Math.max(margin,Math.min(innerWidth-width-margin,x-width/2))+'px';
   const top=placement==='below'?y+12:y-height-20;
   ui.quickTools.style.top=Math.max(margin,Math.min(innerHeight-height-margin,top))+'px';
@@ -264,8 +303,9 @@ function beginGesture(){
   const [a,b]=[...state.pointers.values()];
   const rect=ui.svg.getBoundingClientRect();
   const center={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
-  state.gesture={view:{...state.view},rect,center,distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};
+  state.gesture={view:{...state.view},rect,center,distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),moved:false};
   clearTimeout(state.longPressTimer);clearTimeout(state.snapTimer);state.pendingDraw=null;state.snapPreview=null;
+  clearTimeout(state.trackpadTimer);state.trackpadGesture=null;
   state.activeStroke=null;state.activePointerId=null;
   if(state.quickMenuOpen)closeQuickTools();
   state.strokeVisible=false;
@@ -280,6 +320,71 @@ function createStroke(point,event){
     :{kind:'line',points:[point],d:makeStrokePath([point]),color:ui.color.value,width:+ui.size.value};
   if(state.mode==='pixel')addPixel(state.activeStroke,point);
   state.strokeVisible=false;
+}
+function beginTrackpadGesture(event){
+  const rect=ui.svg.getBoundingClientRect();
+  if(!state.trackpadPosition)state.trackpadPosition={x:rect.left+rect.width/2,y:rect.top+rect.height/2};
+  const g={pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,
+    lastX:event.clientX,lastY:event.clientY,moved:false,drawing:false};
+  state.trackpadGesture=g;
+  state.cursor=trackpadPoints(state.trackpadPosition.x,state.trackpadPosition.y,event.clientX,event.clientY);
+  brushPreview();
+  state.trackpadTimer=setTimeout(()=>{
+    if(state.trackpadGesture!==g||g.moved)return;
+    g.drawing=true;
+    createStroke(state.cursor.point,event);
+    revealStroke();
+    say('Drawing · move to trace · lift to finish',1800);
+  },420);
+}
+function moveTrackpadGesture(event){
+  const g=state.trackpadGesture;
+  if(!g||g.pointerId!==event.pointerId)return;
+  const dx=event.clientX-g.lastX,dy=event.clientY-g.lastY;
+  g.lastX=event.clientX;g.lastY=event.clientY;
+  if(!g.moved&&Math.hypot(event.clientX-g.startX,event.clientY-g.startY)>8){
+    g.moved=true;clearTimeout(state.trackpadTimer);
+  }
+  if(g.moved){
+    const rect=ui.svg.getBoundingClientRect();
+    state.trackpadPosition={
+      x:Math.max(rect.left,Math.min(rect.right,state.trackpadPosition.x+dx*state.pointerSpeed)),
+      y:Math.max(rect.top,Math.min(rect.bottom,state.trackpadPosition.y+dy*state.pointerSpeed))
+    };
+  }
+  state.cursor=trackpadPoints(state.trackpadPosition.x,state.trackpadPosition.y,event.clientX,event.clientY);
+  brushPreview();
+  if(!g.drawing)return;
+  const stroke=state.activeStroke,point=state.cursor.point;
+  if(!stroke)return;
+  if(state.snapPreview?.pointerId===event.pointerId){
+    stroke.points=state.snapPreview.points;state.snapPreview=null;
+  }
+  if(stroke.kind==='pixel'){
+    addPixel(stroke,point);revealStroke();ui.current.setAttribute('d',stroke.d);return;
+  }
+  const last=stroke.points[stroke.points.length-1];
+  if(Math.hypot(point.x-last.x,point.y-last.y)>.35)stroke.points.push(point);
+  stroke.d=makeStrokePath(stroke.points);revealStroke();ui.current.setAttribute('d',stroke.d);
+  scheduleLineSnap(event.pointerId,stroke);
+}
+function endTrackpadGesture(event){
+  const g=state.trackpadGesture;
+  if(!g||g.pointerId!==event.pointerId)return false;
+  clearTimeout(state.trackpadTimer);state.trackpadGesture=null;
+  if(event.type==='pointercancel'){
+    clearTimeout(state.snapTimer);state.snapPreview=null;
+    state.activeStroke=null;state.activePointerId=null;state.strokeVisible=false;
+    ui.current.setAttribute('display','none');
+  }else if(g.drawing){
+    finishStroke();
+  }else if(!g.moved){
+    createStroke(state.cursor.point,event);revealStroke();finishStroke();
+  }
+  state.cursor=trackpadPoints(state.trackpadPosition.x,state.trackpadPosition.y,
+    state.trackpadPosition.x,state.trackpadPosition.y);
+  brushPreview();
+  return true;
 }
 function revealStroke(){
   if(!state.activeStroke||state.strokeVisible)return;
@@ -296,6 +401,9 @@ function pointerDown(event){
   state.pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
   if(state.pointers.size>=2){if(state.pointers.size===2)beginGesture();return}
   if(state.suppressDraw)return;
+  if(state.inputMode==='trackpad'&&event.pointerType==='touch'){
+    beginTrackpadGesture(event);return;
+  }
   const points=brushPoints(event);
   updateBrush(event);createStroke(points.point,event);
   state.pendingDraw={pointerId:event.pointerId,x:event.clientX,y:event.clientY};
@@ -311,11 +419,16 @@ function pointerMove(event){
   if(state.pointers.has(event.pointerId)){
     state.pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
   }
+  if(state.inputMode==='trackpad'&&event.pointerType==='touch'&&state.trackpadGesture?.pointerId===event.pointerId){
+    moveTrackpadGesture(event);return;
+  }
   updateBrush(event);
   if(state.gesture&&state.pointers.size>=2){
     const [a,b]=[...state.pointers.values()];
     const center={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
     const distance=Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));
+    if(Math.hypot(center.x-state.gesture.center.x,center.y-state.gesture.center.y)>8||
+       Math.abs(distance-state.gesture.distance)>8)state.gesture.moved=true;
     const rect=state.gesture.rect,factor=distance/state.gesture.distance;
     const width=Math.max(160,Math.min(1000,state.gesture.view.width/factor)),height=width*.7;
     const anchorX=state.gesture.view.x+(state.gesture.center.x-rect.left)/rect.width*state.gesture.view.width;
@@ -374,6 +487,7 @@ function finishStroke(){
 function pointerEnd(event){
   const wasGesture=!!state.gesture||state.suppressDraw;
   state.pointers.delete(event.pointerId);
+  if(!wasGesture&&state.inputMode==='trackpad'&&event.pointerType==='touch'&&endTrackpadGesture(event))return;
   if(state.quickMenuOpen&&state.quickMenuPointerId===event.pointerId){
     const target=event.type==='pointerup'?quickActionAt(event.clientX,event.clientY):null;
     state.quickMenuPointerId=null;
@@ -383,8 +497,16 @@ function pointerEnd(event){
     return;
   }
   if(wasGesture){
-    if(state.pointers.size<2)state.gesture=null;
-    if(!state.pointers.size)state.suppressDraw=false;
+    if(!state.pointers.size){
+      const gesture=state.gesture;
+      state.gesture=null;state.suppressDraw=false;
+      if(state.inputMode==='trackpad'&&state.trackpadPosition){
+        state.cursor=trackpadPoints(state.trackpadPosition.x,state.trackpadPosition.y,
+          state.trackpadPosition.x,state.trackpadPosition.y);brushPreview();
+      }
+      if(event.type==='pointerup'&&state.inputMode==='trackpad'&&gesture&&!gesture.moved)
+        showQuickTools(gesture.center.x,gesture.center.y);
+    }
     return;
   }
   if(event.type==='pointercancel'){
@@ -548,6 +670,7 @@ ui.brushButton.addEventListener('click',()=>{
   const rect=ui.brushButton.getBoundingClientRect();
   showQuickTools(rect.left+rect.width/2,rect.bottom,'below');
 });
+ui.inputModeButton.addEventListener('click',()=>setInputMode(state.inputMode==='trackpad'?'draw':'trackpad'));
 ui.svg.addEventListener('pointerdown',pointerDown);
 ui.svg.addEventListener('pointermove',pointerMove);
 ui.svg.addEventListener('pointerup',pointerEnd);
@@ -559,6 +682,10 @@ $('#fit').addEventListener('click',()=>{setView({x:0,y:0,width:1000,height:700})
 ui.size.addEventListener('input',()=>{
   ui.sizeValue.value=ui.sizeValue.textContent=ui.size.value;
   refreshQuickTools();brushPreview();
+});
+ui.pointerSpeed.addEventListener('input',()=>{
+  state.pointerSpeed=+ui.pointerSpeed.value;
+  ui.pointerSpeedValue.value=ui.pointerSpeedValue.textContent=state.pointerSpeed+'×';
 });
 ui.color.addEventListener('input',()=>{refreshQuickTools();brushPreview()});
 $('#undo').addEventListener('click',()=>{currentStrokes().pop();render()});
