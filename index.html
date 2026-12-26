@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="application-version" content="0.4.0">
+<meta name="application-version" content="0.5.0">
 <meta name="application-repository" content="JadanPoll/Trace.Trace">
 <script>
 (() => {
@@ -22,11 +22,18 @@
   const mutableUrl='https://raw.githack.com/'+repository+'/refs/heads/main/index.html';
   const hosted=location.hostname.endsWith('githack.com');
   const paint=state=>{
+    if(!state)return;
     window.__TRACE_RELEASE_STATE__=state;
     const badge=document.querySelector('#version');
     if(!badge)return;
     const sha=state.sha||known;
     badge.href=sha?pageUrl(sha):mutableUrl;
+    if(!hosted&&state.local){
+      badge.textContent='v'+version+' · local';
+      badge.title='Trace v'+version+' · running local trace.js';
+      badge.dataset.state='current';
+      return;
+    }
     badge.textContent='v'+version+(state.error?' · offline · '+(sha?sha.slice(0,7):'check unavailable'):' · '+sha.slice(0,7));
     badge.title=state.error
       ?'Trace v'+version+' · latest check unavailable'+(sha?' · using known build '+sha:'')
@@ -35,6 +42,12 @@
     badge.dataset.state=state.error?'offline':'current';
   };
   window.__TRACE_RELEASE_PAINT__=paint;
+  if(!hosted){
+    const localState={local:true,sha:null};
+    window.__TRACE_RELEASE_STATE__=localState;
+    window.__TRACE_RELEASE_CHECK__=Promise.resolve(localState);
+    return;
+  }
   const controller=new AbortController();
   const deadline=setTimeout(()=>controller.abort(),6000);
   const check=fetch('https://api.github.com/repos/'+repository+'/commits/main',{
@@ -58,103 +71,337 @@
 </script>
 <title>Trace</title>
 <style>
-:root{font:15px system-ui,sans-serif;color:#252822;background:#f3f1eb;--line:#d2d6ce;--green:#25694e}
+:root{
+  --bg:#f2f0e8;--surface:#fffefa;--line:#d4d8cf;--line-strong:#b7bfb3;
+  --text:#222620;--muted:#5c665d;--green:#25694e;--green-soft:#e6f0ea;
+  --coral:#d9534f;--teal:#2a85a8;--warn:#d98a22;
+  font:14px system-ui,-apple-system,Segoe UI,sans-serif;color:var(--text);background:var(--bg);
+}
 *{box-sizing:border-box}
-body{margin:0}
-header{min-height:58px;padding:8px 14px;display:flex;align-items:center;gap:12px;background:#fffefa;border-bottom:1px solid #dcded7}
-h1{font-size:19px;margin:0}
-.bar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}
+html,body{height:100%;margin:0}
+body{display:grid;grid-template-rows:auto 1fr auto;overflow:hidden}
+header{
+  min-height:54px;padding:7px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  background:var(--surface);border-bottom:1px solid #dcded7;z-index:20;
+}
+.brand{display:flex;align-items:center;gap:7px;margin-right:2px}
+h1{font-size:18px;letter-spacing:-0.02em;margin:0;font-weight:750}
+.bar{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}
+.sep{width:1px;height:22px;background:#e1e4dc;margin:0 2px}
 button,select,input{font:inherit}
-select,button{height:36px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:0 9px;color:inherit}
-button{cursor:pointer}button:hover{background:#edf3ed}button:disabled{opacity:.42;cursor:default}
-input[type=color]{height:36px;width:42px;padding:2px;border:1px solid var(--line);border-radius:8px;background:white}
+select,button{
+  height:33px;border:1px solid var(--line);border-radius:8px;background:#fff;
+  padding:0 9px;color:inherit;transition:background .12s,border-color .12s,color .12s;
+}
+button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+button:hover:not(:disabled){background:#eef3ee;border-color:var(--line-strong)}
+button:disabled{opacity:.38;cursor:default}
+button[aria-pressed="true"]{background:var(--green);color:#fff;border-color:var(--green)}
+button[aria-pressed="true"]:hover:not(:disabled){background:#1e5841}
+input[type=color]{height:33px;width:36px;padding:2px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer}
 input[type=range]{accent-color:var(--green);vertical-align:middle}
-label{font-size:12px;color:#5e675f}
-#art{width:min(30vw,290px);min-width:145px}#opacity{width:68px}#fps{width:62px}
-.reference-controls{display:inline-flex;align-items:center;gap:6px}
-.grow{flex:1}.status{font-size:12px;color:#677068;max-width:230px}
-.release-badge{display:inline-flex;align-items:center;min-height:30px;padding:5px 9px;border-radius:999px;background:#566474;color:#fff;font-size:11px;font-weight:700;text-decoration:none;white-space:nowrap}
-.release-badge[data-state="current"]{background:#25694e}.release-badge[data-state="offline"]{background:#566474}
-.file-menu{position:relative}.file-menu summary{height:36px;display:flex;align-items:center;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;list-style:none}.file-menu summary::-webkit-details-marker{display:none}
-.file-popover{position:absolute;right:0;top:calc(100% + 5px);z-index:5;min-width:180px;display:grid;gap:5px;padding:7px;border:1px solid var(--line);border-radius:9px;background:#fff;box-shadow:0 8px 24px #2222}
-.file-popover button{text-align:left;white-space:nowrap}
-.page{height:calc(100dvh - 58px);display:grid;place-items:center;padding:18px}
-.paper{position:relative;width:min(100%,1100px);aspect-ratio:10/7;background:#fff;box-shadow:0 8px 32px #2222;touch-action:none}
-.paper svg{display:block;width:100%;height:100%}
+label{font-size:11.5px;color:var(--muted);white-space:nowrap}
+#art{width:min(24vw,220px);min-width:130px}
+#opacity{width:64px}
+#fps{width:60px}
+.reference-controls{display:inline-flex;align-items:center;gap:5px}
+.grow{flex:1;min-width:8px}
+.status{font-size:12px;color:var(--muted);max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.release-badge{
+  display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:999px;
+  background:#566474;color:#fff;font-size:10.5px;font-weight:700;text-decoration:none;white-space:nowrap;
+}
+.release-badge[data-state="current"]{background:var(--green)}
+.release-badge[data-state="offline"]{background:#566474}
+.menu{position:relative}
+.menu summary{
+  height:33px;display:inline-flex;align-items:center;gap:4px;padding:0 9px;
+  border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;list-style:none;
+  user-select:none;white-space:nowrap;
+}
+.menu summary::-webkit-details-marker{display:none}
+.menu summary:hover{background:#eef3ee;border-color:var(--line-strong)}
+.popover{
+  position:absolute;right:0;top:calc(100% + 5px);z-index:40;min-width:205px;
+  display:grid;gap:4px;padding:7px;border:1px solid var(--line-strong);border-radius:10px;
+  background:var(--surface);box-shadow:0 10px 28px #18231c26;
+}
+.popover.left{right:auto;left:0}
+.popover button{justify-content:flex-start;height:32px;font-size:13px}
+.popover hr{border:0;border-top:1px solid #e5e8e0;margin:3px 2px}
+.popover .hint{font-size:11px;color:var(--muted);padding:3px 6px}
+.brush-button{min-width:102px;font-weight:650;justify-content:space-between}
+.brush-swatch{width:13px;height:13px;border:1.5px solid #7c877e;border-radius:50%;background:#202622;flex-shrink:0}
+.brush-width{min-width:14px;font-variant-numeric:tabular-nums;font-size:12px;color:var(--muted)}
+.brush-button[aria-expanded="true"]{background:var(--green-soft);border-color:var(--green)}
+.page{
+  position:relative;display:grid;place-items:center;padding:14px 16px;min-height:0;overflow:hidden;
+}
+.paper-wrap{
+  position:relative;width:100%;height:100%;display:grid;place-items:center;min-height:0;
+}
+.paper{
+  position:relative;width:min(100%,calc((100dvh - 150px) * 10 / 7),1180px);
+  aspect-ratio:10/7;background:#fff;border-radius:6px;
+  box-shadow:0 10px 34px #1d261f1f,0 0 0 1px #d7dbd2;touch-action:none;overflow:hidden;
+}
+.paper.flipped svg{transform:scaleX(-1)}
+.paper svg{display:block;width:100%;height:100%;transition:transform .16s ease}
 svg image{pointer-events:none}
 path{stroke-linecap:round;stroke-linejoin:round}
-.empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#6c746b;padding:24px;pointer-events:none}
-.empty[hidden]{display:none}.empty strong{font-size:21px;color:#30362f}.empty span{margin-top:6px}
-.framebar{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;flex-wrap:wrap}
-.animation-controls{display:inline-flex;align-items:center;gap:8px}
-.animation-controls[hidden]{display:none}
-.framebar button{height:34px}.frame-count{min-width:70px;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}
-.input-mode-button[aria-pressed="true"]{background:#25694e;color:white;border-color:#25694e}.brush-button{display:inline-flex;align-items:center;gap:7px;min-width:104px;font-weight:650}.brush-swatch{width:14px;height:14px;border:2px solid #7c877e;border-radius:50%;background:#202622}.brush-width{min-width:12px;font-variant-numeric:tabular-nums}.brush-button[aria-expanded="true"]{background:#e9f1eb;border-color:var(--green)}
-.quick-tools{position:fixed;z-index:50;width:220px;padding:8px;display:grid;gap:6px;border:1px solid #aeb8ae;border-radius:12px;background:#fffef8;box-shadow:0 10px 32px #17251e40;color:#252822;touch-action:none;user-select:none;-webkit-user-select:none}
-.quick-tools[hidden]{display:none}.quick-head,.quick-row{display:flex;align-items:center;justify-content:space-between;gap:6px}.quick-head{font-size:12px;font-weight:700}.quick-tools button{height:34px;padding:0 9px;font-size:12px;touch-action:none}.quick-modes button{flex:1}.quick-tools button[aria-pressed="true"]{background:#25694e;color:white;border-color:#25694e}.quick-tools [data-hover="true"]{outline:2px solid #e89928;outline-offset:2px}.quick-colors{justify-content:flex-start}.quick-color{width:28px;padding:0!important;border-radius:50%!important}.quick-color[aria-pressed="true"]{outline:2px solid #202622;outline-offset:2px}.quick-color-picker{width:34px!important;padding:2px!important;border-radius:8px!important}.quick-size{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px}.quick-size label{font-size:12px}.quick-size input{width:100%}.quick-size output{min-width:17px;text-align:right;font-variant-numeric:tabular-nums}
-.quick-size[hidden],.quick-speed[hidden]{display:none}.quick-speed{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px}.quick-speed label{font-size:12px}.quick-speed input{width:100%}.quick-speed output{min-width:34px;text-align:right;font-variant-numeric:tabular-nums}
-@media(max-width:900px){header{align-items:flex-start;flex-direction:column;gap:7px}.page{height:calc(100dvh - 140px);padding:8px}.bar{gap:5px}.status{white-space:normal}#art{width:min(50vw,290px)}}
+.empty{
+  position:absolute;inset:0;display:grid;place-content:center;text-align:center;
+  color:#6c746b;padding:24px;pointer-events:none;transition:opacity .2s;
+}
+.empty[hidden]{display:none}
+.empty strong{font-size:20px;color:#30362f;font-weight:650}
+.empty span{margin-top:6px;font-size:13.5px;max-width:420px}
+.drop-overlay{
+  position:absolute;inset:10px;border:2.5px dashed var(--green);border-radius:10px;
+  background:#e6f0eadc;color:var(--green);display:grid;place-items:center;
+  font-size:17px;font-weight:700;pointer-events:none;z-index:30;
+}
+.drop-overlay[hidden]{display:none}
+.peek-badge{
+  position:absolute;top:10px;left:10px;padding:4px 9px;border-radius:999px;
+  background:#222620cc;color:#fff;font-size:11px;font-weight:650;pointer-events:none;
+}
+.peek-badge[hidden]{display:none}
+.dock{
+  background:var(--surface);border-top:1px solid #dcded7;padding:7px 12px;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;z-index:15;min-height:68px;
+}
+.dock-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.filmstrip{
+  flex:1;min-width:140px;display:flex;align-items:center;gap:7px;
+  overflow-x:auto;padding:2px 2px 3px;scrollbar-width:thin;
+}
+.thumb{
+  position:relative;flex:0 0 auto;width:68px;height:48px;padding:0;
+  border:2px solid var(--line);border-radius:6px;background:#fff;overflow:hidden;
+  cursor:pointer;display:block;
+}
+.thumb:hover{border-color:var(--line-strong);background:#fff}
+.thumb[aria-current="true"]{border-color:var(--green);box-shadow:0 0 0 2px #25694e2e}
+.thumb svg{width:100%;height:100%;display:block;pointer-events:none}
+.thumb-num{
+  position:absolute;left:3px;bottom:2px;font-size:9.5px;font-weight:700;
+  color:#465047;background:#ffffffd8;padding:0 3px;border-radius:3px;line-height:1.3;
+  font-variant-numeric:tabular-nums;
+}
+.thumb-hold{
+  position:absolute;right:3px;top:2px;font-size:9px;font-weight:700;
+  color:#fff;background:var(--green);padding:0 3px;border-radius:3px;line-height:1.3;
+}
+.anim-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.anim-controls[hidden]{display:none}
+.frame-count{min-width:62px;text-align:center;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.fps-wrap{display:inline-flex;align-items:center;gap:4px}
+.fps-wrap output{min-width:20px;font-size:12px;font-variant-numeric:tabular-nums}
+.quick-tools{
+  position:fixed;z-index:50;width:248px;padding:9px;display:grid;gap:7px;
+  border:1px solid var(--line-strong);border-radius:12px;background:var(--surface);
+  box-shadow:0 12px 34px #17251e3d;color:var(--text);
+  touch-action:none;user-select:none;-webkit-user-select:none;
+}
+.quick-tools[hidden]{display:none}
+.quick-head,.quick-row{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.quick-head{font-size:12px;font-weight:700}
+.quick-tools button{height:31px;padding:0 8px;font-size:12px;touch-action:none}
+.quick-modes button{flex:1}
+.quick-tools [data-hover="true"]{outline:2px solid var(--warn);outline-offset:1px}
+.quick-colors{justify-content:flex-start;flex-wrap:wrap}
+.quick-color{width:25px;height:25px!important;padding:0!important;border-radius:50%!important;border:1.5px solid #0002!important}
+.quick-color[aria-pressed="true"]{outline:2px solid var(--text);outline-offset:2px}
+.quick-color-picker{width:30px!important;height:26px!important;padding:1px!important;border-radius:6px!important}
+.quick-slider{display:grid;grid-template-columns:44px 1fr 32px;align-items:center;gap:6px}
+.quick-slider[hidden]{display:none}
+.quick-slider label{font-size:11.5px}
+.quick-slider input{width:100%}
+.quick-slider output{text-align:right;font-size:11.5px;font-variant-numeric:tabular-nums}
+.quick-toggles button{flex:1;font-size:11.5px;height:29px}
+.zoom-pill{font-size:11.5px;min-width:46px;font-variant-numeric:tabular-nums}
+@media(max-width:960px){
+  header{padding:6px 8px;gap:5px}
+  .page{padding:8px}
+  .paper{width:min(100%,calc((100dvh - 210px) * 10 / 7))}
+  .dock{padding:6px 8px;gap:6px;min-height:60px}
+  .status{display:none}
+  #art{width:min(42vw,180px)}
+}
 </style>
 </head>
 <body>
 <header>
-  <h1>Trace</h1>
-  <a id="version" class="release-badge" data-state="checking" href="https://raw.githack.com/JadanPoll/Trace.Trace/refs/heads/main/index.html" title="Checking the latest Trace build">v0.4.0 · checking</a>
-  <div class="bar">
-    <label for="art">Picture</label><select id="art"><option value="">Loading…</option></select>
-    <span class="reference-controls"><label for="opacity">Fade</label><input id="opacity" type="range" min="10" max="100" value="45" title="Fade the reference picture"><button id="guide" aria-pressed="true" title="Hide or show the reference picture">Guide on</button></span>
-    <button id="inputModeButton" class="input-mode-button" aria-pressed="false" title="Switch between direct finger drawing and relative pointer control">Draw</button>
-    <button id="brushButton" class="brush-button" aria-expanded="false" aria-controls="quickTools" title="Tap to change brush; hold on the canvas for the same quick tools"><span id="brushName">Line</span><span id="brushSwatch" class="brush-swatch" aria-hidden="true"></span><span id="brushWidth" class="brush-width">4</span></button>
-    <button id="fit" title="Reset zoom and center the picture">Fit</button>
-    <button id="undo" title="Undo last mark">Undo</button>
-    <button id="clear">Clear frame</button>
-    <button id="projectSave">Save project</button>
-    <details class="file-menu" id="fileMenu"><summary>File</summary><div class="file-popover"><button id="projectOpen">Open project…</button><button id="save">Export frame SVG</button><button id="sheet">Export sprite sheet</button></div></details>
-    <input id="projectFile" type="file" accept=".json,.trace.json,application/json" hidden>
+  <div class="brand">
+    <h1>Trace</h1>
+    <a id="version" class="release-badge" data-state="checking" href="https://raw.githack.com/JadanPoll/Trace.Trace/refs/heads/main/index.html" title="Checking the latest Trace build">v0.5.0</a>
   </div>
-  <span class="grow"></span><span id="status" class="status">Choose a picture, then trace or make frames.</span>
+  <div class="bar">
+    <select id="art" aria-label="Reference picture">
+      <option value="">Blank canvas</option>
+    </select>
+    <span class="reference-controls">
+      <label for="opacity">Fade</label>
+      <input id="opacity" type="range" min="5" max="100" value="40" title="Fade the reference picture">
+      <button id="guide" aria-pressed="true" title="Show or hide the reference picture (G)">Guide</button>
+    </span>
+    <span class="sep" aria-hidden="true"></span>
+    <button id="brushButton" class="brush-button" aria-expanded="false" aria-controls="quickTools" title="Change brush, color, size, or hold on canvas">
+      <span id="brushName">Line</span>
+      <span id="brushSwatch" class="brush-swatch" aria-hidden="true"></span>
+      <span id="brushWidth" class="brush-width">4</span>
+    </button>
+    <button id="inputModeButton" aria-pressed="false" title="Switch between direct drawing and relative pointer mode">Draw</button>
+    <details class="menu" id="practiceMenu">
+      <summary title="Practice and proportion helpers">Helpers</summary>
+      <div class="popover left">
+        <button id="flipToggle" aria-pressed="false" title="Flip canvas horizontally to spot proportion issues (M)">Flip canvas (M)</button>
+        <button id="symmetryToggle" aria-pressed="false" title="Mirror every stroke vertically while drawing">Symmetry draw</button>
+        <button id="snapToggle" aria-pressed="true" title="Pause at the end of a stroke to snap lines, circles, or boxes">QuickShape snap</button>
+        <button id="peekToggle" aria-pressed="false" title="Temporarily hide your drawing to inspect the reference">Peek reference</button>
+        <hr>
+        <button id="gridNone" data-grid="none" aria-pressed="true">Grid: Off</button>
+        <button id="gridThirds" data-grid="thirds" aria-pressed="false">Grid: Rule of thirds</button>
+        <button id="gridSketch" data-grid="sketch" aria-pressed="false">Grid: Light sketch</button>
+        <hr>
+        <button id="pressureToggle" aria-pressed="true" title="Use stylus/pen pressure for tapered lines">Pen pressure</button>
+        <div class="hint">Shortcuts: B Line · P Pixel · E Erase · F Fill · Space Play · [ ] Size · Wheel Zoom</div>
+      </div>
+    </details>
+    <span class="sep" aria-hidden="true"></span>
+    <button id="undo" title="Undo (Ctrl/Cmd+Z)" disabled>Undo</button>
+    <button id="redo" title="Redo (Ctrl/Cmd+Shift+Z)" disabled>Redo</button>
+    <button id="fit" class="zoom-pill" title="Reset zoom and center the paper">100%</button>
+    <button id="projectSave" title="Save editable .trace.json project">Save</button>
+    <details class="menu" id="fileMenu">
+      <summary>File</summary>
+      <div class="popover">
+        <button id="addLocalImage">Add local image…</button>
+        <button id="projectOpen">Open project…</button>
+        <button id="clear">Clear frame</button>
+        <hr>
+        <button id="savePng">Export frame PNG</button>
+        <button id="save">Export frame SVG</button>
+        <button id="sheetPng">Export sprite sheet PNG</button>
+        <button id="sheet">Export sprite sheet SVG</button>
+        <button id="exportWebm">Export animation WebM</button>
+      </div>
+    </details>
+    <input id="projectFile" type="file" accept=".json,.trace.json,application/json" hidden>
+    <input id="imageFile" type="file" accept="image/*,.svg" hidden>
+  </div>
+  <span class="grow"></span>
+  <span id="status" class="status">Draw directly, pick a study, or drop any image.</span>
 </header>
+
 <main class="page">
-  <div>
-    <div class="paper">
+  <div class="paper-wrap">
+    <div id="paper" class="paper">
       <svg id="drawing" viewBox="0 0 1000 700">
-        <defs><pattern id="pixelGrid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#53665b" stroke-opacity=".18" stroke-width="1"/></pattern></defs>
+        <defs>
+          <pattern id="pixelGrid" width="20" height="20" patternUnits="userSpaceOnUse">
+            <path d="M20 0H0V20" fill="none" stroke="#53665b" stroke-opacity=".22" stroke-width="1"/>
+          </pattern>
+          <pattern id="sketchGrid" width="50" height="50" patternUnits="userSpaceOnUse">
+            <path d="M50 0H0V50" fill="none" stroke="#5a6d7c" stroke-opacity=".15" stroke-width="1"/>
+          </pattern>
+        </defs>
+        <rect x="0" y="0" width="1000" height="700" fill="#fff"></rect>
         <image id="reference" x="0" y="0" width="1000" height="700" preserveAspectRatio="xMidYMid meet"></image>
+        <rect id="sketchOverlay" x="0" y="0" width="1000" height="700" fill="url(#sketchGrid)" pointer-events="none" display="none"></rect>
+        <g id="thirdsOverlay" stroke="#4c6475" stroke-opacity=".24" stroke-width="1.2" stroke-dasharray="6 6" pointer-events="none" display="none">
+          <line x1="333.3" y1="0" x2="333.3" y2="700"></line>
+          <line x1="666.7" y1="0" x2="666.7" y2="700"></line>
+          <line x1="0" y1="233.3" x2="1000" y2="233.3"></line>
+          <line x1="0" y1="466.7" x2="1000" y2="466.7"></line>
+        </g>
         <rect id="grid" x="0" y="0" width="1000" height="700" fill="url(#pixelGrid)" pointer-events="none" display="none"></rect>
-        <g id="ghost" opacity=".22"></g><g id="lines"></g>
+        <line id="symmetryGuide" x1="500" y1="0" x2="500" y2="700" stroke="#25694e" stroke-opacity=".35" stroke-width="1.5" stroke-dasharray="8 6" pointer-events="none" display="none"></line>
+        <g id="ghostPrev" opacity=".26" pointer-events="none"></g>
+        <g id="ghostNext" opacity=".22" pointer-events="none"></g>
+        <g id="lines"></g>
         <path id="current" display="none"></path>
-        <g id="brushCursor" display="none" pointer-events="none"><line id="brushTether" stroke="#252822" stroke-width="1.2" stroke-dasharray="3 3" opacity=".72"></line><circle id="brushLine"></circle><rect id="brushPixel"></rect></g>
+        <path id="currentMirror" display="none"></path>
+        <g id="brushCursor" display="none" pointer-events="none">
+          <line id="brushTether" stroke="#252822" stroke-width="1.2" stroke-dasharray="3 3" opacity=".7"></line>
+          <circle id="brushLine"></circle>
+          <rect id="brushPixel"></rect>
+        </g>
       </svg>
-      <div id="empty" class="empty"><strong>Choose a picture to begin</strong><span>Draw over it, or switch to Pixel mode for block-by-block marks.</span></div>
-    </div>
-    <div class="framebar" aria-label="Animation frames">
-      <span id="frameCount" class="frame-count">Frame 1 / 1</span>
-      <button id="addFrame" title="Add a blank frame">＋ Frame</button>
-      <button id="duplicate" title="Copy this frame">Duplicate</button>
-      <span class="animation-controls" id="animationControls" hidden>
-        <button id="prev" title="Previous frame">←</button><button id="next" title="Next frame">→</button>
-        <button id="deleteFrame" title="Delete this frame">Delete</button>
-        <button id="onion" aria-pressed="false" title="Show the previous frame faintly">Onion off</button>
-        <button id="play" aria-pressed="false" title="Play or pause the animation">▶ Play</button>
-        <label for="fps">FPS</label><input id="fps" type="range" min="1" max="12" value="6"><output id="fpsValue">6</output>
-      </span>
+      <div id="empty" class="empty">
+        <strong>Start tracing or sketching</strong>
+        <span>Just draw right here on blank paper, pick a study above, or drop / paste any image.</span>
+      </div>
+      <div id="peekBadge" class="peek-badge" hidden>Peeking reference</div>
+      <div id="dropOverlay" class="drop-overlay" hidden>Drop image to trace</div>
     </div>
   </div>
 </main>
+
+<footer class="dock" aria-label="Animation timeline">
+  <div class="dock-actions">
+    <button id="addFrame" title="Add a blank frame after current">＋ Frame</button>
+    <button id="duplicate" title="Duplicate current frame">Dup</button>
+    <button id="moveLeft" title="Move frame earlier" hidden>‹</button>
+    <button id="moveRight" title="Move frame later" hidden>›</button>
+    <button id="deleteFrame" title="Delete current frame" hidden>Delete</button>
+  </div>
+  <div id="filmstrip" class="filmstrip" aria-label="Frame thumbnails"></div>
+  <span id="frameCount" class="frame-count">1 / 1</span>
+  <div id="animationControls" class="anim-controls" hidden>
+    <button id="prev" title="Previous frame (←)">←</button>
+    <button id="next" title="Next frame (→)">→</button>
+    <button id="holdBtn" title="Frame hold duration (animate on 1s, 2s, or 3s)">1×</button>
+    <button id="onion" title="Cycle onion skin: Off, Prev, Prev+Next">Onion: Off</button>
+    <button id="pingPong" aria-pressed="false" title="Toggle loop or ping-pong playback">Loop</button>
+    <button id="play" aria-pressed="false" title="Play or pause animation (Space)">▶ Play</button>
+    <span class="fps-wrap">
+      <label for="fps">FPS</label>
+      <input id="fps" type="range" min="1" max="16" value="6">
+      <output id="fpsValue">6</output>
+    </span>
+  </div>
+</footer>
+
 <div id="quickTools" class="quick-tools" role="toolbar" aria-label="Quick brush tools" hidden>
-  <div class="quick-head"><span>Quick tools</span><button id="quickClose" aria-label="Close quick tools">×</button></div>
-  <div class="quick-row quick-modes"><button data-quick-mode="line">Line</button><button data-quick-mode="pixel">Pixel</button></div>
+  <div class="quick-head">
+    <span>Brush &amp; Tools</span>
+    <button id="quickClose" aria-label="Close quick tools">×</button>
+  </div>
+  <div class="quick-row quick-modes">
+    <button data-quick-mode="line" title="Pen line (B)">Line</button>
+    <button data-quick-mode="pixel" title="Pixel grid (P)">Pixel</button>
+    <button data-quick-mode="eraser" title="Eraser (E)">Erase</button>
+    <button data-quick-mode="fill" title="Pixel bucket fill (F)">Fill</button>
+  </div>
   <div class="quick-row quick-colors">
     <button class="quick-color" data-quick-color="#202622" style="background:#202622" aria-label="Charcoal"></button>
-    <button class="quick-color" data-quick-color="#e4572e" style="background:#e4572e" aria-label="Orange"></button>
+    <button class="quick-color" data-quick-color="#e4572e" style="background:#e4572e" aria-label="Coral"></button>
     <button class="quick-color" data-quick-color="#2e86ab" style="background:#2e86ab" aria-label="Blue"></button>
-    <button class="quick-color" data-quick-color="#f3c969" style="background:#f3c969" aria-label="Yellow"></button>
+    <button class="quick-color" data-quick-color="#f3c969" style="background:#f3c969" aria-label="Ochre"></button>
     <button class="quick-color" data-quick-color="#3ba272" style="background:#3ba272" aria-label="Green"></button>
-    <input id="color" class="quick-color-picker" type="color" value="#202622" aria-label="Custom mark color" title="Choose any color">
+    <button class="quick-color" data-quick-color="#7c5cbf" style="background:#7c5cbf" aria-label="Plum"></button>
+    <button class="quick-color" data-quick-color="#8b6b52" style="background:#8b6b52" aria-label="Sepia"></button>
+    <input id="color" class="quick-color-picker" type="color" value="#202622" aria-label="Custom color" title="Choose any color">
   </div>
-  <div class="quick-size" id="quickSizeRow"><label for="strokeSize">Size</label><input id="strokeSize" type="range" min="1" max="14" value="4" title="Line width"><output id="sizeValue">4</output></div>
-  <div class="quick-speed" id="pointerSpeedRow" hidden><label for="pointerSpeed">Pointer</label><input id="pointerSpeed" type="range" min="0.25" max="1.5" step="0.25" value="0.75" title="Relative pointer speed"><output id="pointerSpeedValue">0.75×</output></div>
+  <div class="quick-slider" id="quickSizeRow">
+    <label for="strokeSize">Size</label>
+    <input id="strokeSize" type="range" min="1" max="24" value="4" title="Brush or eraser size">
+    <output id="sizeValue">4</output>
+  </div>
+  <div class="quick-slider" id="pointerSpeedRow" hidden>
+    <label for="pointerSpeed">Pointer</label>
+    <input id="pointerSpeed" type="range" min="0.25" max="1.5" step="0.25" value="0.75" title="Relative pointer speed">
+    <output id="pointerSpeedValue">0.75×</output>
+  </div>
+  <div class="quick-row quick-toggles">
+    <button id="quickSnap" aria-pressed="true">Snap</button>
+    <button id="quickSymmetry" aria-pressed="false">Symmetry</button>
+    <button id="quickFlip" aria-pressed="false">Flip</button>
+  </div>
 </div>
+
 <script type="module">
 const status=document.querySelector('#status');
 const startupTimer=setTimeout(()=>{
@@ -164,13 +411,15 @@ const startupTimer=setTimeout(()=>{
   status.onclick=()=>location.reload();
 },8000);
 try{
-  const release=await(window.__TRACE_RELEASE_CHECK__||Promise.resolve({error:Error('Release check unavailable')}));
-  const parts=location.pathname.split('/').filter(Boolean);
-  const current=/^[a-f0-9]{40}$/i.test(parts[2]||'')?parts[2]:null;
-  const revision=release.sha||current;
-  const sourceRoot=revision
-    ?'https://cdn.jsdelivr.net/gh/JadanPoll/Trace.Trace@'+revision+'/'
-    :'./';
+  const hosted=location.hostname.endsWith('githack.com');
+  let sourceRoot='./';
+  if(hosted){
+    const release=await(window.__TRACE_RELEASE_CHECK__||Promise.resolve({error:Error('Release check unavailable')}));
+    const parts=location.pathname.split('/').filter(Boolean);
+    const current=/^[a-f0-9]{40}$/i.test(parts[2]||'')?parts[2]:null;
+    const revision=release.sha||current;
+    if(revision)sourceRoot='https://cdn.jsdelivr.net/gh/JadanPoll/Trace.Trace@'+revision+'/';
+  }
   await import(sourceRoot+'trace.js');
   clearTimeout(startupTimer);
 }catch(error){

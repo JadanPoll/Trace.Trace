@@ -1,19 +1,35 @@
 # Trace
 
-A drawing and animation practice page. Choose a picture in the repository, fade it back, and draw over it with smooth vector lines or 20 × 20 pixel cells.
+A calm, zero-dependency drawing and animation practice studio. Start sketching right away on blank paper, choose a study from the repository, or drop/paste any reference image.
 
-## Draw and animate
+## Draw & Learn
 
-- **Line / Pixel** switches between smooth strokes and block-by-block marks. Line size is shown only in Line mode.
-- **＋ Frame** starts a blank frame; **Duplicate** copies the current one so you can change a few marks.
-- Frame navigation, **Onion**, **Play**, FPS, and **Delete** appear once the project has multiple frames.
-- **Save project** preserves the editable frame sequence and drawing settings in a `.trace.json` file. **File** contains Open project and the two SVG exports.
-- **Export frame SVG** saves the current drawing with its reference image embedded. **Export sprite sheet** arranges the frames side by side.
+- **Line, Pixel, Eraser, and Fill**: Tap the active brush pill (or hold on the canvas) to switch tools, colors, size, and toggles.
+- **QuickShape snap**: Pause at the end of a line stroke to snap straight lines (with 0°/45°/90° angle lock), circles, ellipses, or rectangles.
+- **Pen pressure**: Stylus/pen devices automatically draw tapered calligraphic strokes when **Pen pressure** is enabled.
+- **Helpers menu**:
+  - **Flip canvas (`M`)** mirrors the view horizontally so you can spot proportion mistakes immediately.
+  - **Symmetry draw** mirrors every stroke across the center line.
+  - **Grid** toggles Rule of thirds or Light sketch guides.
+  - **Peek reference** hides your drawing so you can compare against the original.
+- **Undo / Redo & Autosave**: Full history stack (`Ctrl/Cmd+Z`, `Ctrl/Cmd+Shift+Z`) plus automatic browser session saving. Switching pictures keeps your drawing instead of clearing it.
+- **Bring your own images**: Drag and drop, paste (`Ctrl/Cmd+V`), or use **File → Add local image…**.
+- **Zoom & Pan**: Mouse wheel zooms toward the cursor; middle-drag or `Space`+drag pans; two-finger pinch works on touch.
+
+## Animate
+
+- **Timeline filmstrip**: Click any miniature thumbnail to jump to a frame. Add (`＋ Frame`), duplicate (`Dup`), reorder (`‹` / `›`), delete, and set per-frame hold (`1×`, `2×`, `3×`).
+- **Onion skinning**: Cycles **Off** → **Prev** (coral tint) → **Prev+Next** (coral previous + teal next).
+- **Playback**: **Loop** or **Ping-pong** with live FPS (1–16).
+- **Exports (`File`)**: Frame PNG (2000×1400), Frame SVG, transparent Sprite Sheet PNG, Sprite Sheet SVG, Animation WebM, and editable `.trace.json` projects (compatible with v1 projects).
+
+## Keyboard Shortcuts
+
+- `B` Line · `P` Pixel · `E` Eraser · `F` Fill
+- `G` Guide toggle · `M` Flip canvas
+- `[` / `]` Brush size · `Ctrl/Cmd+Z` Undo · `Ctrl/Cmd+Shift+Z` / `Ctrl/Cmd+Y` Redo
+- `Space` Play/Pause (when 2+ frames) · `←` / `→` Frame step · `Escape` Close popovers
 
 ## Updating
 
-The inline HTML bootstrap checks the latest GitHub commit with a six-second deadline, remembers the last known SHA, and loads `trace.js` from the same commit as the page. The branch entrypoint uses raw.githack's mutable URL; the version badge and commit-pinned builds use hash-addressed githack URLs.
-
-A stale cached HTML entrypoint can still delay the bootstrap itself. A guarantee that every refresh receives the newest HTML requires an entrypoint host that serves HTML with `Cache-Control: no-cache`; JavaScript inside the page cannot change the host's response headers.
-
-Open [index.html](index.html) in a browser with internet access. The app loads [trace.js](trace.js) and lists SVG and image files stored in the repository root. Add more references there and reload the page.
+When hosted on `githack.com`, the HTML bootstrap checks the latest GitHub commit and loads the commit-pinned `trace.js`. When opened locally, it loads `./trace.js` directly so local edits take effect immediately.
