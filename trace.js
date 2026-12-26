@@ -8,9 +8,9 @@ const $=selector=>document.querySelector(selector);
 const ui={
   picker:$('#art'),svg:$('#drawing'),image:$('#reference'),grid:$('#grid'),
   ghost:$('#ghost'),lines:$('#lines'),current:$('#current'),empty:$('#empty'),
-  brushCursor:$('#brushCursor'),brushTether:$('#brushTether'),brushLine:$('#brushLine'),brushPixel:$('#brushPixel'),quickTools:$('#quickTools'),quickSize:$('#quickSize'),
-  status:$('#status'),mode:$('#mode'),color:$('#color'),size:$('#strokeSize'),
-  sizeControl:$('#sizeControl'),sizeValue:$('#sizeValue'),fps:$('#fps'),fpsValue:$('#fpsValue'),
+  brushCursor:$('#brushCursor'),brushTether:$('#brushTether'),brushLine:$('#brushLine'),brushPixel:$('#brushPixel'),quickTools:$('#quickTools'),
+  brushButton:$('#brushButton'),brushName:$('#brushName'),brushSwatch:$('#brushSwatch'),brushWidth:$('#brushWidth'),
+  status:$('#status'),color:$('#color'),size:$('#strokeSize'),sizeValue:$('#sizeValue'),fps:$('#fps'),fpsValue:$('#fpsValue'),
   guide:$('#guide'),onion:$('#onion'),play:$('#play'),frameCount:$('#frameCount')
 };
 const state={
@@ -18,7 +18,7 @@ const state={
   activeStroke:null,strokeVisible:false,view:{x:0,y:0,width:1000,height:700},
   pointers:new Map(),gesture:null,suppressDraw:false,
   guideVisible:true,onion:false,playing:false,playTimer:0,statusTimer:0,
-  activePointerId:null,pendingDraw:null,longPressTimer:0,
+  activePointerId:null,pendingDraw:null,longPressTimer:0,snapTimer:0,snapPreview:null,
   quickMenuOpen:false,quickMenuPointerId:null,quickHover:null,
   cursor:null,cursorTimer:0
 };
@@ -114,7 +114,7 @@ function choosePicture(url,name){
   ui.empty.hidden=true;
   setGuide(true);
   render();
-  say(name+' · draw with your finger, hold for quick tools');
+  say(name+' · draw · tap the active brush for options · hold canvas for options · pause to snap a line');
 }
 async function listPictures(){
   try{
@@ -188,23 +188,28 @@ function scheduleCursorHide(){
 }
 function setMode(mode){
   state.mode=mode==='pixel'?'pixel':'line';
-  ui.mode.value=state.mode;
   ui.grid.setAttribute('display',state.mode==='pixel'?'':'none');
-  ui.sizeControl.hidden=state.mode==='pixel';
   refreshQuickTools();brushPreview();
 }
 function refreshQuickTools(){
+  ui.brushName.textContent=state.mode==='pixel'?'Pixel':'Line';
+  ui.brushSwatch.style.background=ui.color.value;
+  ui.brushWidth.hidden=state.mode==='pixel';
+  ui.brushWidth.textContent=ui.size.value;
+  ui.brushButton.setAttribute('aria-expanded',String(state.quickMenuOpen));
+  ui.brushButton.setAttribute('aria-label',state.mode+' brush, '+ui.color.value+(state.mode==='line'?', size '+ui.size.value:'')+'. Tap to change.');
   for(const button of ui.quickTools.querySelectorAll('[data-quick-mode]'))
     button.setAttribute('aria-pressed',String(button.dataset.quickMode===state.mode));
   for(const button of ui.quickTools.querySelectorAll('[data-quick-color]'))
     button.setAttribute('aria-pressed',String(button.dataset.quickColor.toLowerCase()===ui.color.value.toLowerCase()));
   $('#quickSizeRow').hidden=state.mode==='pixel';
-  ui.quickSize.textContent=state.quickHover?.size||ui.size.value;
+  ui.sizeValue.value=ui.sizeValue.textContent=ui.size.value;
 }
-function showQuickTools(x,y){
-  const width=220,height=158,margin=8;
+function showQuickTools(x,y,placement='above'){
+  const width=220,height=170,margin=8;
   ui.quickTools.style.left=Math.max(margin,Math.min(innerWidth-width-margin,x-width/2))+'px';
-  ui.quickTools.style.top=Math.max(margin,Math.min(innerHeight-height-margin,y-height-20))+'px';
+  const top=placement==='below'?y+12:y-height-20;
+  ui.quickTools.style.top=Math.max(margin,Math.min(innerHeight-height-margin,top))+'px';
   ui.quickTools.hidden=false;state.quickMenuOpen=true;refreshQuickTools();
 }
 function closeQuickTools(){
@@ -218,19 +223,36 @@ function applyQuickAction(button){
   if(!button)return;
   if(button.dataset.quickMode)setMode(button.dataset.quickMode);
   if(button.dataset.quickColor){ui.color.value=button.dataset.quickColor;refreshQuickTools();brushPreview()}
-  if(button.dataset.quickSize){
-    ui.size.value=Math.max(1,Math.min(14,+ui.size.value+Number(button.dataset.quickSize)));
-    ui.sizeValue.value=ui.sizeValue.textContent=ui.size.value;
-    refreshQuickTools();brushPreview();
-  }
   closeQuickTools();
 }
 function previewQuickAction(button){
   state.quickHover=null;
   if(button?.dataset.quickMode)state.quickHover={mode:button.dataset.quickMode};
   if(button?.dataset.quickColor)state.quickHover={color:button.dataset.quickColor};
-  if(button?.dataset.quickSize)state.quickHover={size:Math.max(1,Math.min(14,+ui.size.value+Number(button.dataset.quickSize)))};
   refreshQuickTools();brushPreview();
+}
+function lineSnapCandidate(points){
+  if(points.length<3)return false;
+  const first=points[0],last=points[points.length-1];
+  const length=Math.hypot(last.x-first.x,last.y-first.y);
+  if(length<40)return false;
+  let deviation=0;
+  for(const point of points){
+    deviation=Math.max(deviation,Math.abs((last.x-first.x)*(first.y-point.y)-(first.x-point.x)*(last.y-first.y))/length);
+  }
+  return deviation<=Math.max(4,length*.07);
+}
+function scheduleLineSnap(pointerId,stroke){
+  clearTimeout(state.snapTimer);
+  if(stroke.kind!=='line'||!lineSnapCandidate(stroke.points))return;
+  state.snapTimer=setTimeout(()=>{
+    if(state.activeStroke!==stroke||state.activePointerId!==pointerId)return;
+    state.snapPreview={pointerId,points:stroke.points.slice()};
+    stroke.points=[stroke.points[0],stroke.points[stroke.points.length-1]];
+    stroke.d=makeStrokePath(stroke.points);
+    ui.current.setAttribute('d',stroke.d);
+    say('Straight-line preview · lift to keep or keep moving to cancel',1800);
+  },420);
 }
 function addPixel(stroke,point){
   const x=Math.floor(point.x/GRID)*GRID,y=Math.floor(point.y/GRID)*GRID,key=x+','+y;
@@ -243,7 +265,7 @@ function beginGesture(){
   const rect=ui.svg.getBoundingClientRect();
   const center={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
   state.gesture={view:{...state.view},rect,center,distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};
-  clearTimeout(state.longPressTimer);state.pendingDraw=null;
+  clearTimeout(state.longPressTimer);clearTimeout(state.snapTimer);state.pendingDraw=null;state.snapPreview=null;
   state.activeStroke=null;state.activePointerId=null;
   if(state.quickMenuOpen)closeQuickTools();
   state.strokeVisible=false;
@@ -251,6 +273,7 @@ function beginGesture(){
   state.suppressDraw=true;
 }
 function createStroke(point,event){
+  clearTimeout(state.snapTimer);state.snapPreview=null;
   state.activePointerId=event.pointerId;
   state.activeStroke=state.mode==='pixel'
     ?{kind:'pixel',cells:new Set(),d:'',color:ui.color.value}
@@ -321,6 +344,9 @@ function pointerMove(event){
   if(state.activePointerId!==event.pointerId)return;
   const stroke=state.activeStroke;
   if(!stroke)return;
+  if(state.snapPreview?.pointerId===event.pointerId){
+    stroke.points=state.snapPreview.points;state.snapPreview=null;
+  }
   if(stroke.kind==='pixel'){
     addPixel(stroke,brushPoints(event).point);
     ui.current.setAttribute('d',stroke.d);
@@ -333,8 +359,10 @@ function pointerMove(event){
   }
   stroke.d=makeStrokePath(stroke.points);
   ui.current.setAttribute('d',stroke.d);
+  scheduleLineSnap(event.pointerId,stroke);
 }
 function finishStroke(){
+  clearTimeout(state.snapTimer);state.snapPreview=null;
   const active=state.activeStroke;
   if(!active)return;
   const {cells,...stroke}=active;
@@ -360,7 +388,7 @@ function pointerEnd(event){
     return;
   }
   if(event.type==='pointercancel'){
-    clearTimeout(state.longPressTimer);state.pendingDraw=null;
+    clearTimeout(state.longPressTimer);clearTimeout(state.snapTimer);state.snapPreview=null;state.pendingDraw=null;
     state.activeStroke=null;state.activePointerId=null;state.strokeVisible=false;
     ui.current.setAttribute('display','none');scheduleCursorHide();return;
   }
@@ -428,8 +456,6 @@ function loadProject(project){
   state.activeStroke=null;
   state.mode=project.mode==='pixel'?'pixel':'line';
   state.onion=!!project.settings?.onion;
-  ui.mode.value=state.mode;
-  ui.sizeControl.hidden=state.mode==='pixel';
   ui.color.value=/^#[0-9a-f]{6}$/i.test(project.settings?.color)?project.settings.color:'#202622';
   ui.size.value=Number.isFinite(project.settings?.lineWidth)?Math.max(1,Math.min(14,project.settings.lineWidth)):4;
   ui.sizeValue.value=ui.sizeValue.textContent=ui.size.value;
@@ -517,7 +543,11 @@ ui.picker.addEventListener('change',()=>{
 });
 $('#opacity').addEventListener('input',()=>setGuide(state.guideVisible));
 ui.guide.addEventListener('click',()=>{setGuide(!state.guideVisible);say(state.guideVisible?'Reference shown':'Reference hidden')});
-ui.mode.addEventListener('change',()=>setMode(ui.mode.value));
+ui.brushButton.addEventListener('click',()=>{
+  if(state.quickMenuOpen){closeQuickTools();return}
+  const rect=ui.brushButton.getBoundingClientRect();
+  showQuickTools(rect.left+rect.width/2,rect.bottom,'below');
+});
 ui.svg.addEventListener('pointerdown',pointerDown);
 ui.svg.addEventListener('pointermove',pointerMove);
 ui.svg.addEventListener('pointerup',pointerEnd);
@@ -571,6 +601,7 @@ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&state.quick
 $('#save').addEventListener('click',()=>{$('#fileMenu').open=false});
 $('#sheet').addEventListener('click',()=>{$('#fileMenu').open=false});
 document.addEventListener('pointerdown',event=>{
+  if(state.quickMenuOpen&&!ui.quickTools.contains(event.target)&&!ui.brushButton.contains(event.target))closeQuickTools();
   const menu=$('#fileMenu');
   if(menu.open&&!menu.contains(event.target))menu.open=false;
 });
