@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="application-version" content="0.2.1">
+<meta name="application-version" content="0.3.0">
 <meta name="application-repository" content="JadanPoll/Trace.Trace">
 <script>
 (() => {
@@ -89,13 +89,15 @@ path{stroke-linecap:round;stroke-linejoin:round}
 .animation-controls{display:inline-flex;align-items:center;gap:8px}
 .animation-controls[hidden],.size-controls[hidden]{display:none}
 .framebar button{height:34px}.frame-count{min-width:70px;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}
+.quick-tools{position:fixed;z-index:50;width:220px;padding:8px;display:grid;gap:6px;border:1px solid #aeb8ae;border-radius:12px;background:#fffef8;box-shadow:0 10px 32px #17251e40;color:#252822;touch-action:none;user-select:none;-webkit-user-select:none}
+.quick-tools[hidden]{display:none}.quick-head,.quick-row{display:flex;align-items:center;justify-content:space-between;gap:6px}.quick-head{font-size:12px;font-weight:700}.quick-tools button{height:34px;padding:0 9px;font-size:12px;touch-action:none}.quick-modes button{flex:1}.quick-tools button[aria-pressed="true"]{background:#25694e;color:white;border-color:#25694e}.quick-tools [data-hover="true"]{outline:2px solid #e89928;outline-offset:2px}.quick-colors{justify-content:flex-start}.quick-color{width:28px;padding:0!important;border-radius:50%!important}.quick-color[aria-pressed="true"]{outline:2px solid #202622;outline-offset:2px}.quick-size output{min-width:20px;text-align:center;font-variant-numeric:tabular-nums}
 @media(max-width:900px){header{align-items:flex-start;flex-direction:column;gap:7px}.page{height:calc(100dvh - 140px);padding:8px}.bar{gap:5px}.status{white-space:normal}#art{width:min(50vw,290px)}}
 </style>
 </head>
 <body>
 <header>
   <h1>Trace</h1>
-  <a id="version" class="release-badge" data-state="checking" href="https://raw.githack.com/JadanPoll/Trace.Trace/refs/heads/main/index.html" title="Checking the latest Trace build">v0.2.1 · checking</a>
+  <a id="version" class="release-badge" data-state="checking" href="https://raw.githack.com/JadanPoll/Trace.Trace/refs/heads/main/index.html" title="Checking the latest Trace build">v0.3.0 · checking</a>
   <div class="bar">
     <label for="art">Picture</label><select id="art"><option value="">Loading…</option></select>
     <span class="reference-controls"><label for="opacity">Fade</label><input id="opacity" type="range" min="10" max="100" value="45" title="Fade the reference picture"><button id="guide" aria-pressed="true" title="Hide or show the reference picture">Guide on</button></span>
@@ -120,6 +122,7 @@ path{stroke-linecap:round;stroke-linejoin:round}
         <rect id="grid" x="0" y="0" width="1000" height="700" fill="url(#pixelGrid)" pointer-events="none" display="none"></rect>
         <g id="ghost" opacity=".22"></g><g id="lines"></g>
         <path id="current" display="none"></path>
+        <g id="brushCursor" display="none" pointer-events="none"><line id="brushTether" stroke="#252822" stroke-width="1.2" stroke-dasharray="3 3" opacity=".72"></line><circle id="brushLine"></circle><rect id="brushPixel"></rect></g>
       </svg>
       <div id="empty" class="empty"><strong>Choose a picture to begin</strong><span>Draw over it, or switch to Pixel mode for block-by-block marks.</span></div>
     </div>
@@ -137,6 +140,18 @@ path{stroke-linecap:round;stroke-linejoin:round}
     </div>
   </div>
 </main>
+<div id="quickTools" class="quick-tools" role="toolbar" aria-label="Quick brush tools" hidden>
+  <div class="quick-head"><span>Quick tools</span><button id="quickClose" aria-label="Close quick tools">×</button></div>
+  <div class="quick-row quick-modes"><button data-quick-mode="line">Line</button><button data-quick-mode="pixel">Pixel</button></div>
+  <div class="quick-row quick-colors">
+    <button class="quick-color" data-quick-color="#202622" style="background:#202622" aria-label="Charcoal"></button>
+    <button class="quick-color" data-quick-color="#e4572e" style="background:#e4572e" aria-label="Orange"></button>
+    <button class="quick-color" data-quick-color="#2e86ab" style="background:#2e86ab" aria-label="Blue"></button>
+    <button class="quick-color" data-quick-color="#f3c969" style="background:#f3c969" aria-label="Yellow"></button>
+    <button class="quick-color" data-quick-color="#3ba272" style="background:#3ba272" aria-label="Green"></button>
+  </div>
+  <div class="quick-row quick-size" id="quickSizeRow"><button data-quick-size="-1" aria-label="Smaller brush">−</button><span>Size <output id="quickSize">4</output></span><button data-quick-size="1" aria-label="Larger brush">＋</button></div>
+</div>
 <script type="module">
 const status=document.querySelector('#status');
 const startupTimer=setTimeout(()=>{
