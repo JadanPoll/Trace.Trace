@@ -77,9 +77,9 @@
   --coral:#d9534f;--teal:#2a85a8;--warn:#d98a22;
   font:14px system-ui,-apple-system,Segoe UI,sans-serif;color:var(--text);background:var(--bg);
 }
-*{box-sizing:border-box}
-html,body{height:100%;margin:0}
-body{display:grid;grid-template-rows:auto 1fr auto;overflow:hidden}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body{display:grid;grid-template-rows:auto 1fr auto;overflow:hidden;touch-action:manipulation}
 header{
   min-height:54px;padding:7px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
   background:var(--surface);border-bottom:1px solid #dcded7;z-index:20;
@@ -397,8 +397,8 @@ path{stroke-linecap:round;stroke-linejoin:round}
     <input id="strokeSize" type="range" min="1" max="24" value="4" title="Brush or eraser size">
     <output id="sizeValue">4</output>
   </div>
-  <div class="quick-slider" id="pointerSpeedRow" hidden>
-    <label for="pointerSpeed">Pointer</label>
+  <div class="quick-slider" id="pointerSpeedRow">
+    <label for="pointerSpeed">Speed</label>
     <input id="pointerSpeed" type="range" min="0.25" max="1.5" step="0.25" value="0.75" title="Relative pointer speed">
     <output id="pointerSpeedValue">0.75×</output>
   </div>

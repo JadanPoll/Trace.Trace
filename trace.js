@@ -21,7 +21,7 @@ const ui={
   brushLine:$('#brushLine'),brushPixel:$('#brushPixel'),
   quickTools:$('#quickTools'),brushButton:$('#brushButton'),brushName:$('#brushName'),
   brushSwatch:$('#brushSwatch'),brushWidth:$('#brushWidth'),
-  inputModeButton:$('#inputModeButton'),dragLockButton:$('#dragLockButton'),pointerSpeed:$('#pointerSpeed'),
+  dragLockButton:$('#dragLockButton'),pointerSpeed:$('#pointerSpeed'),
   pointerSpeedRow:$('#pointerSpeedRow'),pointerSpeedValue:$('#pointerSpeedValue'),
   status:$('#status'),color:$('#color'),size:$('#strokeSize'),sizeValue:$('#sizeValue'),
   fps:$('#fps'),fpsValue:$('#fpsValue'),opacity:$('#opacity'),
@@ -38,7 +38,7 @@ const ui={
 const state={
   frames:[{strokes:[],hold:1}],frameIndex:0,
   selectedUrl:'',selectedName:'Blank canvas',
-  mode:'line',inputMode:'draw',pointerSpeed:.75,
+  mode:'line',inputMode:'trackpad',pointerSpeed:.75,
   activeStroke:null,mirrorStroke:null,strokeVisible:false,
   view:{x:0,y:0,width:VIEW_W,height:VIEW_H},
   pointers:new Map(),gesture:null,panning:null,spaceHeld:false,suppressDraw:false,
@@ -1645,15 +1645,14 @@ ui.brushButton.addEventListener('click',()=>{
   const rect=ui.brushButton.getBoundingClientRect();
   showQuickTools(rect.left+rect.width/2,rect.bottom,'below');
 });
-ui.inputModeButton.addEventListener('click',()=>setInputMode(state.inputMode==='trackpad'?'draw':'trackpad'));
 ui.dragLockButton.addEventListener('click',()=>setDragLock(!state.precisionDragLock));
-ui.flipToggle.addEventListener('click',()=>{setFlipped(!state.flipped);$('#practiceMenu').open=false;say(state.flipped?'Canvas flipped · great for spotting proportions':'Canvas unflipped')});
-ui.symmetryToggle.addEventListener('click',()=>{setSymmetry(!state.symmetry);$('#practiceMenu').open=false;say(state.symmetry?'Symmetry draw on':'Symmetry draw off')});
+ui.flipToggle.addEventListener('click',()=>{setFlipped(!state.flipped);$('#fileMenu').open=false;say(state.flipped?'Canvas flipped · great for spotting proportions':'Canvas unflipped')});
+ui.symmetryToggle.addEventListener('click',()=>{setSymmetry(!state.symmetry);$('#fileMenu').open=false;say(state.symmetry?'Symmetry draw on':'Symmetry draw off')});
 ui.snapToggle.addEventListener('click',()=>{setSnap(!state.snapEnabled);say(state.snapEnabled?'QuickShape snap on':'QuickShape snap off')});
-ui.peekToggle.addEventListener('click',()=>{setPeek(!state.peek);$('#practiceMenu').open=false});
+ui.peekToggle.addEventListener('click',()=>{setPeek(!state.peek);$('#fileMenu').open=false});
 ui.pressureToggle.addEventListener('click',()=>{setPressure(!state.pressureEnabled);say(state.pressureEnabled?'Pen pressure on':'Pen pressure off')});
 for(const btn of document.querySelectorAll('[data-grid]')){
-  btn.addEventListener('click',()=>{setGridMode(btn.dataset.grid);$('#practiceMenu').open=false});
+  btn.addEventListener('click',()=>{setGridMode(btn.dataset.grid);$('#fileMenu').open=false});
 }
 
 ui.svg.addEventListener('pointerdown',pointerDown);
@@ -1774,7 +1773,7 @@ document.addEventListener('keydown',event=>{
   const key=event.key.toLowerCase();
   if(key==='escape'){
     if(state.quickMenuOpen)closeQuickTools();
-    $('#fileMenu').open=false;$('#practiceMenu').open=false;
+    $('#fileMenu').open=false;
     return;
   }
   if((event.metaKey||event.ctrlKey)&&key==='z'){
@@ -1812,8 +1811,6 @@ document.addEventListener('pointerdown',event=>{
   if(state.quickMenuOpen&&!ui.quickTools.contains(event.target)&&!ui.brushButton.contains(event.target))closeQuickTools();
   const fileMenu=$('#fileMenu');
   if(fileMenu.open&&!fileMenu.contains(event.target))fileMenu.open=false;
-  const practiceMenu=$('#practiceMenu');
-  if(practiceMenu.open&&!practiceMenu.contains(event.target))practiceMenu.open=false;
 });
 
 /* Boot: restore autosave if present, keep blank canvas ready */
@@ -1828,8 +1825,12 @@ try{
   }
 }catch{}
 
+state.inputMode='trackpad';
+ensureTrackpadPosition();
+state.cursor=trackpadPoints();
 render({rebuildStrip:true});
 refreshQuickTools();
+brushPreview();
 listPictures();
 window.__TRACE_APP_READY__=true;
 window.__TRACE_RELEASE_PAINT__?.(window.__TRACE_RELEASE_STATE__);
